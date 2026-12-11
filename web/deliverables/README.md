@@ -2,9 +2,9 @@
 
 | Folder / file | What |
 |---|---|
-| `01-presentation/TrafficSim-Presentation.html` | Bilingual (EN/AR) offline slide deck, 20 slides, presenter notes (`N`), live counter, QR code. Print copy: `TrafficSim-Presentation-print.pdf` |
-| `02-scientific-report/` | Scientific report, English, A4: `TrafficSim-Scientific-Report.pdf` (40 pages) and `.docx`; rebuild with `python build_report.py` |
-| `03-team-defense-guide/` | Team defence guide, Arabic + English: `TrafficSim-Team-Defense-Guide.pdf` (61 pages) and `.docx`, 76 Q&A; rebuild with `python build_guide.py` |
+| `01-presentation/TrafficSim-Presentation.html` | Bilingual (EN/AR) offline interactive slide deck, 22 slides with live engine demos (traffic light, queues and priority, Dijkstra, tick), presenter notes (`N`), presenter view (`P`), overview (`O`), live counter, QR code. Print copy: `TrafficSim-Presentation-print.pdf` |
+| `02-scientific-report/` | Scientific report on the Python engine only, English, A4, with flowcharts and worked examples: `TrafficSim-Scientific-Report.pdf` (15 pages) and `.docx`; rebuild with `python build_report.py` |
+| `03-team-defense-guide/` | Team defence guide, Arabic + English: `TrafficSim-Team-Defense-Guide.pdf` (15 pages) and `.docx`, 35 key Q&A; rebuild with `python build_guide.py` |
 | `assets/qr/` | QR code of https://trafficsim-web-production.up.railway.app/?join (SVG, 2048 px PNG) |
 | `assets/diagrams/` | UML, architecture, light state machine, tick, live sequence (SVG + PNG; `make_diagrams.py`, `render.sh`) |
 | `assets/data/` | `experiments.py` (original engine, fixed seeds), `results.json`, 3 charts |

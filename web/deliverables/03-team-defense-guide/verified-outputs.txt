@@ -105,9 +105,9 @@ Goodbye!
 @@TEST_OUTPUT@@
 ---------------
 TrafficSim> python -m unittest discover -s tests
-Ran 59 tests in 0.115s
+Ran 59 tests in 0.085s
 
 OK
 
 web\backend> python -m pytest -q
-48 passed in 8.70s
+48 passed in 13.81s

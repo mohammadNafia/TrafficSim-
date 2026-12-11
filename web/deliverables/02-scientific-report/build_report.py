@@ -3,17 +3,22 @@
 Run from anywhere:  python web/deliverables/02-scientific-report/build_report.py
 
 Both outputs come from the same content source (report_content.py). Code listings are read from
-the repository by line range, so they are verbatim and keep their real line numbers.
+TrafficSim/ by line range, so they are verbatim and keep their real line numbers. The figures,
+charts and worked examples are produced by the scripts in src/ (run them first if they changed):
+
+    python src/make_examples.py     # runs the original engine -> src/examples.json
+    python src/make_charts.py       # results.json -> figures/chart-*.png
+    python src/make_flowcharts.py   # figures/flow-*.png, figures/grid-dijkstra.png
 """
 from __future__ import annotations
 
 import copy
 import html
-import json
 import re
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 from PIL import Image
@@ -26,39 +31,45 @@ CHROME = Path(r"C:\Program Files\Google\Chrome\Application\chrome.exe")
 PDF_OUT = HERE / "TrafficSim-Scientific-Report.pdf"
 DOCX_OUT = HERE / "TrafficSim-Scientific-Report.docx"
 HTML_OUT = HERE / "report.html"
+MAX_PAGES = 15
 
 sys.path.insert(0, str(HERE))
 import report_content as C  # noqa: E402
 
-# ----- figures: copy into figures/, removing the titles baked into the diagram PNGs ----------------
+# ----- figures from the shared diagram folder (titles baked into the PNGs are cropped off) ---------
 
 FIG_SOURCES = {
     "fig1-uml-engine.png": (DELIV / "assets/diagrams/fig1-uml-engine.png", 92),
-    "fig2-architecture.png": (DELIV / "assets/diagrams/fig2-architecture.png", 92),
     "fig3-light-state-machine.png": (DELIV / "assets/diagrams/fig3-light-state-machine.png", 88),
-    "fig4-tick.png": (DELIV / "assets/diagrams/fig4-tick.png", 92),
-    "fig5-live-sequence.png": (DELIV / "assets/diagrams/fig5-live-sequence.png", 92),
-    "chart-e1-load.png": (DELIV / "assets/data/chart-e1-load.png", 0),
-    "chart-e3-roadworks.png": (DELIV / "assets/data/chart-e3-roadworks.png", 0),
-    "chart-e4-dijkstra.png": (DELIV / "assets/data/chart-e4-dijkstra.png", 0),
-    "prod-live-desktop-ar.jpg": (DELIV / "assets/screenshots/prod-live-desktop-ar.jpg", 0),
-    "02-city.jpg": (ROOT / "web/docs/screenshots/v2/02-city.jpg", 0),
-    "07-dijkstra-trace.jpg": (ROOT / "web/docs/screenshots/v2/07-dijkstra-trace.jpg", 0),
 }
 
 
 def prepare_figures():
     FIGDIR.mkdir(exist_ok=True)
     for name, (src, crop_top) in FIG_SOURCES.items():
-        dst = FIGDIR / name
-        if crop_top:
-            img = Image.open(src)
-            img.crop((0, crop_top, img.width, img.height)).save(dst)
-        else:
-            shutil.copyfile(src, dst)
+        img = Image.open(src)
+        img.crop((0, crop_top, img.width, img.height)).save(FIGDIR / name)
 
 
 # ----- special blocks generated from repository data ----------------------------------------------
+
+TEST_TOPICS = {
+    "TrafficLightTests": "cycle G3/Y1/R5, flow on green and yellow, priority at the front, queue capacity",
+    "CrossroadLightsTests": "four separate lights, per-axis alternation, streets only to neighbours",
+    "DirectionTests": "entry light opposite the first move, arrival side, independent queues",
+    "FlowInCityTests": "green + yellow release 7 vehicles per cycle",
+    "CapacityTests": "full street, full queue, waiting on the street, blocked queue",
+    "PriorityTests": "priority passes red but respects street capacity",
+    "RoadworksTests": "closing both directions, avoiding closed roads, re-routing, waiting without a route",
+    "ShortestPathTests": "Manhattan distance, same start and goal, travel time as weight",
+    "StatisticsTests": "travel, driving and waiting time; vehicle register",
+    "CommandLineTests": "every command runs, friendly errors, exit",
+    "TranslationTests": "every text in both languages, translated errors, statuses and events",
+    "StartupTests": "language question, program arguments",
+    "MenuTests": "menus: add with confirmation, cancel, roadworks, time, settings, demos, Arabic",
+    "ArabicDisplayTests": "letter joining, right-to-left order, numbers and English kept, options",
+}
+
 
 def engine_tests_table():
     src = (ROOT / "TrafficSim/tests/test_traffic_sim.py").read_text(encoding="utf-8").splitlines()
@@ -66,133 +77,71 @@ def engine_tests_table():
     for line in src:
         m = re.match(r"class (\w+)\(", line)
         if m:
-            current = [m.group(1), 0, None]
+            current = [m.group(1), 0]
             rows.append(current)
             continue
-        m = re.match(r"    def (test_\w+)\(", line)
-        if m and current:
+        if re.match(r"    def (test_\w+)\(", line) and current:
             current[1] += 1
             total += 1
-            if current[2] is None:
-                current[2] = m.group(1)
     assert total == 59, total
-    body = [[f"`{name}`", str(n), f"`{first}`"] for name, n, first in rows if n]
-    body.append(["**Total**", f"**{total}**", ""])
-    return C.TABLE("tab:enginetests",
-                   "Engine unit tests by class (`TrafficSim/tests/test_traffic_sim.py`), counted from the file.",
-                   ["Test class", "Tests", "First test in the class"], body,
-                   widths=[0.3, 0.1, 0.6], small=True)
+    body = [[f"`{name}`", str(n), TEST_TOPICS[name]] for name, n in rows if n]
+    body.append(["**Total**", f"**{total}**", "all pass (`python -m unittest discover -s tests -t .`)"])
+    return C.TABLE("tab:tests", "Unit tests by class (`TrafficSim/tests/test_traffic_sim.py`), counted from the file.",
+                   ["Test class", "Tests", "What is checked"], body, widths=[0.25, 0.07, 0.68], small=True)
 
-
-PROD_TEXT = {
-    "concurrent_join": ("8 clients join at once and see each other",
-                        lambda c: f"{c['online_seen']} online; join median {c['join_ms_median']} ms, "
-                                  f"max {c['join_ms_max']} ms; welcome {c['welcome_kb']} KB"),
-    "Tester0-3": ("A guest adds a vehicle", lambda c: f"acknowledged in {c['ack_ms']} ms"),
-    "all_clients_see_vehicle": ("The new vehicle reaches every other client",
-                                lambda c: f"{c['seen_by']}/{c['of']}; median {c['latency_ms_median']} ms, "
-                                          f"max {c['latency_ms_max']} ms"),
-    "feed_item_broadcast": ("The feed item is broadcast", lambda c: f"seen by {c['seen_by']}"),
-    "duplicate_ignored": ("A repeated action id is applied once",
-                          lambda c: f"same answer ({c['retry']['name']}), one vehicle"),
-    "guest_reset_refused": ("A guest cannot reset the city", lambda c: f"`{c['error']}`"),
-    "invalid_position_refused": ("An invalid position is refused", lambda c: f"`{c['error']}`"),
-    "guest_rate_limit": ("Second add within 1.5 s is refused", lambda c: f"`{c['second']}`"),
-    "host_key_accepted": ("The host key gives the host role", lambda c: f"role `{c['role']}`"),
-    "host_step": ("The host steps the clock",
-                  lambda c: f"ack {c['ack_ms']} ms; version {c['version_before']} \u2192 {c['version_after']}"),
-    "wrong_key_rejected": ("A wrong host key gives a guest", lambda c: "guest"),
-    "same_origin_accepted": ("Same-origin connection accepted", lambda c: "accepted"),
-    "foreign_origin_refused": ("Foreign Origin refused", lambda c: "HTTP 403"),
-    "reconnect_gets_current_state": ("Reconnect receives the current state",
-                                     lambda c: f"{c['join_ms']} ms; version {c['version_before_drop']} "
-                                               f"\u2192 {c['version_on_rejoin']}"),
-    "arabic_messages": ("Errors are returned in Arabic", lambda c: "Arabic `not_host` message"),
-    "server_clock_broadcasts": ("The server clock broadcasts at 1\u00d7",
-                                lambda c: f"{c['states_in_5s']} states in 5 s, {c['state_kb_avg']} KB average"),
-}
-
-
-def prod_checks_table():
-    data = json.loads((DELIV / "assets/verification/production-multiclient-test.json").read_text(encoding="utf-8"))
-    rows = []
-    for i, check in enumerate(data["checks"], 1):
-        label, detail = PROD_TEXT[check["name"]]
-        rows.append([str(i), label, "pass" if check["ok"] else "FAIL", detail(check)])
-    assert data["passed"] == data["total"] == len(rows) == 16
-    rows.append(["", "**Total**", f"**{data['passed']} / {data['total']}**", ""])
-    return C.TABLE("tab:prodtest", "Production multi-client test against the public URL "
-                   "(`production-multiclient-test.json`, started " + data["started"] + ").",
-                   ["#", "Check", "Result", "Measured"], rows, widths=[0.05, 0.42, 0.11, 0.42], small=True)
-
-
-# ----- pre-pass: numbering, cross-references, citations -------------------------------------------
 
 def expand(blocks):
     out = []
     for b in blocks:
-        if b["t"] == "special":
-            out.append({"engine_tests_table": engine_tests_table,
-                        "prod_checks_table": prod_checks_table}[b["kind"]]())
-        else:
-            out.append(b)
+        out.append({"engine_tests_table": engine_tests_table}[b["kind"]]() if b["t"] == "special" else b)
     return out
 
 
+# ----- pre-pass: numbering, cross-references, citations -------------------------------------------
+
 class Doc:
     def __init__(self):
-        self.body = expand(copy.deepcopy(C.BODY)) + expand(copy.deepcopy(C.APPENDICES))
-        self.labels = {}
-        self.cites = {}
-        self.headings = []
+        self.body = expand(copy.deepcopy(C.BODY))
+        self.labels, self.cites, self.headings = {}, {}, []
         self.figures, self.tables, self.listings = [], [], []
-        ch = sec = 0
-        nf = nt = nl = ne = 0
+        ch = sec = nf = nt = nl = ne = 0
         for b in self.body:
             t = b["t"]
             if t == "h":
                 if b["level"] == 1:
-                    if b["numbered"]:
-                        ch += 1
-                        sec = 0
-                        b["num"] = str(ch)
-                        label = f"Chapter {ch}"
-                    else:
-                        b["num"] = ""
-                        label = b["text"].split(" \u2014 ")[0]
-                        ch_label = label
+                    ch += 1
+                    sec = 0
+                    b["num"] = str(ch)
+                    label = f"Section {ch}"
                 else:
                     sec += 1
-                    b["num"] = f"{ch}.{sec}" if b.get("numbered", True) and ch else ""
+                    b["num"] = f"{ch}.{sec}"
                     label = f"Section {b['num']}"
                 b["anchor"] = (b["id"] or f"h{len(self.headings)}").replace(":", "-")
                 if b["id"]:
                     self.labels[b["id"]] = label
                 self.headings.append(b)
-            elif t == "fig":
+            elif t in ("fig", "figs"):
                 nf += 1
-                b["num"] = nf
-                b["anchor"] = b["id"].replace(":", "-")
+                b["num"], b["anchor"] = nf, b["id"].replace(":", "-")
                 self.labels[b["id"]] = f"Fig. {nf}"
                 self.figures.append(b)
             elif t == "table":
                 nt += 1
-                b["num"] = nt
-                b["anchor"] = b["id"].replace(":", "-")
+                b["num"], b["anchor"] = nt, b["id"].replace(":", "-")
                 self.labels[b["id"]] = f"Table {nt}"
                 self.tables.append(b)
-            elif t == "code":
+            elif t in ("code", "console"):
                 nl += 1
-                b["num"] = nl
-                b["anchor"] = b["id"].replace(":", "-")
+                b["num"], b["anchor"] = nl, b["id"].replace(":", "-")
                 self.labels[b["id"]] = f"Listing {nl}"
                 self.listings.append(b)
-                b["lines"] = read_code(b)
+                if t == "code":
+                    b["lines"] = read_code(b)
             elif t == "eq":
                 ne += 1
                 b["num"] = ne
                 self.labels[b["id"]] = f"({ne})"
-        # citation order = order of first appearance in the document
         for text in self._texts():
             for group in re.findall(r"\[@([^\]]+)\]", text):
                 for key in [k.strip().lstrip("@") for k in group.split(";")]:
@@ -214,8 +163,10 @@ class Doc:
                 yield b["caption"]
                 for row in b["rows"]:
                     yield from row
-            elif t in ("fig", "code"):
+            elif t in ("fig", "figs", "code", "console"):
                 yield b["caption"]
+            elif t == "box":
+                yield b["text"]
 
     def resolve(self, text):
         def cite(m):
@@ -228,23 +179,20 @@ class Doc:
             if key not in self.labels:
                 raise KeyError(key)
             return self.labels[key]
-        return re.sub(r"\{((?:fig|tab|lst|eq|sec|app):[^}]+)\}", ref, text)
+        return re.sub(r"\{((?:fig|tab|lst|eq|sec):[^}]+)\}", ref, text)
 
     def references(self):
         return [C.REFERENCES[k] for k, _ in sorted(self.cites.items(), key=lambda kv: kv[1])]
 
 
 def read_code(block):
-    path = ROOT / block["path"]
-    lines = path.read_text(encoding="utf-8").splitlines()
-    marker = "// \u2026" if block["lang"] == "ts" else "# \u2026"
+    lines = (ROOT / block["path"]).read_text(encoding="utf-8").splitlines()
     out = []
     for i, (a, b) in enumerate(block["segments"]):
         if i:
-            out.append((None, marker))
+            out.append((None, "# \u2026"))
         for n in range(a, b + 1):
             out.append((n, lines[n - 1]))
-    # trim common indentation would change the text: keep verbatim
     return out
 
 
@@ -285,7 +233,6 @@ def to_html(text):
     parts = []
     for t, st in runs(text):
         s = html.escape(t)
-        s = re.sub(r"(https?://[^\s<,)]+[^\s<,.)])", r'<a href="\1">\1</a>', s) if "code" not in st else s
         if "code" in st:
             s = f"<code>{s}</code>"
         if "i" in st:
@@ -296,126 +243,140 @@ def to_html(text):
     return "".join(parts)
 
 
+LIGHT = re.compile(r"^([GYR])(\d+)$")
+LIGHT_FILL = {"G": "#DCF5E6", "Y": "#FFF1C9", "R": "#FCE1DE"}
+LIGHT_INK = {"G": "#0B7A3B", "Y": "#8A5A00", "R": "#B42318"}
+
 # ----- HTML ---------------------------------------------------------------------------------------
 
 CSS = r"""
-@page { size: A4; margin: 22mm 20mm 22mm 20mm; }
+@page { size: A4; margin: 19mm 18mm 19mm 18mm; }
 * { box-sizing: border-box; }
 html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-body { font-family: Cambria, Georgia, "Times New Roman", serif; font-size: 11pt; line-height: 1.36;
+body { font-family: Cambria, Georgia, "Times New Roman", serif; font-size: 10.5pt; line-height: 1.33;
        color: #111; margin: 0; text-align: justify; hyphens: auto; }
-p { margin: 0 0 6pt 0; orphans: 3; widows: 3; }
+p { margin: 0 0 5pt 0; orphans: 3; widows: 3; }
 a { color: inherit; text-decoration: none; }
-code { font-family: Consolas, "Courier New", monospace; font-size: 9.3pt; background: #f2f3f5;
+code { font-family: Consolas, "Courier New", monospace; font-size: 9pt; background: #f2f3f5;
        padding: 0 2px; border-radius: 2px; overflow-wrap: anywhere; hyphens: none; }
-h1, h2, h3 { font-family: Cambria, Georgia, serif; color: #0b1020; text-align: left; hyphens: none;
-             break-after: avoid; page-break-after: avoid; }
-h1 { font-size: 19pt; margin: 0 0 14pt 0; padding-bottom: 6pt; border-bottom: 1.2pt solid #0b1020;
-     break-before: page; page-break-before: always; }
-h1 .num { display: block; font-size: 11pt; font-weight: normal; letter-spacing: .08em;
-          text-transform: uppercase; color: #445; margin-bottom: 3pt; }
-h2 { font-size: 13.5pt; margin: 14pt 0 6pt 0; }
-h2 .num { margin-right: 8pt; }
-.keep { break-inside: avoid; page-break-inside: avoid; }
-ul, ol { margin: 0 0 7pt 0; padding-left: 20pt; }
-li { margin-bottom: 3pt; }
-figure { margin: 10pt 0 12pt 0; text-align: center; break-inside: avoid; page-break-inside: avoid; }
-figure img { max-width: 100%; border: 0.5pt solid #d8dbe2; }
-figcaption, .tcap, .lcap { font-size: 9.5pt; line-height: 1.3; text-align: left; color: #222; }
-figcaption { margin-top: 5pt; }
-.tcap, .lcap { margin: 10pt 0 4pt 0; break-after: avoid; page-break-after: avoid; }
+h1, h2 { font-family: Cambria, Georgia, serif; color: #0b1020; text-align: left; hyphens: none;
+         break-after: avoid; page-break-after: avoid; }
+h1 { font-size: 15.5pt; margin: 16pt 0 7pt 0; padding-bottom: 3pt; border-bottom: 1pt solid #0b1020; }
+h1 .num { color: #2f54eb; margin-right: 9pt; }
+h2 { font-size: 12pt; margin: 10pt 0 4pt 0; }
+h2 .num { margin-right: 7pt; color: #445; }
+ul, ol { margin: 0 0 6pt 0; padding-left: 18pt; }
+li { margin-bottom: 2pt; }
+figure { margin: 7pt 0 9pt 0; text-align: center; break-inside: avoid; page-break-inside: avoid; }
+figure img { max-width: 100%; }
+.row { display: flex; gap: 10pt; justify-content: center; align-items: flex-end; }
+.row .cell { text-align: center; }
+.row .sub { font-size: 9pt; color: #333; margin-top: 2pt; }
+figcaption, .tcap, .lcap { font-size: 9pt; line-height: 1.28; text-align: left; color: #222; }
+figcaption { margin-top: 4pt; }
+.tcap, .lcap { margin: 7pt 0 3pt 0; break-after: avoid; page-break-after: avoid; }
 .cap-label { font-weight: bold; }
-table.data { border-collapse: collapse; width: 100%; font-size: 9.6pt; line-height: 1.28;
-             margin-bottom: 12pt; text-align: left; hyphens: none; }
-table.data.small { font-size: 8.7pt; }
+.twrap, .lwrap { break-inside: avoid; page-break-inside: avoid; }
+.lwrap.long { break-inside: auto; page-break-inside: auto; }
+.lwrap.long .lcap { break-after: avoid; }
+.console .ln { break-inside: avoid; }
+table.data { border-collapse: collapse; width: 100%; font-size: 9.2pt; line-height: 1.25;
+             margin-bottom: 9pt; text-align: left; hyphens: none; }
+table.data.small { font-size: 8.4pt; }
 table.data th { background: #e9ecf3; font-weight: bold; border-top: 1pt solid #0b1020;
-                border-bottom: 0.8pt solid #0b1020; padding: 3pt 5pt; vertical-align: bottom; }
-table.data td { border-bottom: 0.4pt solid #c9cdd6; padding: 2.6pt 5pt; vertical-align: top; }
+                border-bottom: 0.8pt solid #0b1020; padding: 2.5pt 4pt; vertical-align: bottom; }
+table.data td { border-bottom: 0.4pt solid #c9cdd6; padding: 2pt 4pt; vertical-align: top; }
 table.data tr { break-inside: avoid; page-break-inside: avoid; }
 table.data tr:last-child td { border-bottom: 1pt solid #0b1020; }
-table.data code { font-size: 8.4pt; background: none; padding: 0; }
-table.phase td, table.phase th { text-align: center; padding: 2pt 2pt; }
-.eq { display: flex; align-items: center; margin: 6pt 0 9pt 0; break-inside: avoid; }
-.eq .body { flex: 1; text-align: center; font-style: italic; font-size: 11.5pt; }
+table.data code { font-size: 8pt; background: none; padding: 0; }
+td.lt { text-align: center; font-weight: bold; }
+.eq { display: flex; align-items: center; margin: 4pt 0 7pt 0; break-inside: avoid; }
+.eq .body { flex: 1; text-align: center; font-style: italic; font-size: 11pt; }
 .eq .no { width: 30pt; text-align: right; }
-.listing { font-family: Consolas, "Courier New", monospace; font-size: 8.3pt; line-height: 1.24;
+.listing, .console { font-family: Consolas, "Courier New", monospace; font-size: 8pt; line-height: 1.22;
            background: #f6f7f9; border-left: 2pt solid #2f54eb; padding: 4pt 6pt 4pt 0;
-           margin: 0 0 12pt 0; text-align: left; hyphens: none; }
-.listing .l { display: flex; break-inside: avoid; page-break-inside: avoid; }
-.listing .ln { flex: 0 0 30pt; text-align: right; padding-right: 9pt; color: #8a8fa3; }
+           margin: 0 0 9pt 0; text-align: left; hyphens: none; }
+.console { background: #0f172a; color: #e5e7eb; border-left: 2pt solid #12a150; padding: 5pt 8pt;
+           border-radius: 3pt; }
+.console .ln { display: block; white-space: pre-wrap; unicode-bidi: plaintext; text-align: start; }
+.console .cmdl { color: #86efac; }
+.console .ar { font-family: "Segoe UI", Tahoma, Arial, sans-serif; font-size: 8.8pt; }
+.listing .l { display: flex; }
+.listing .ln { flex: 0 0 28pt; text-align: right; padding-right: 8pt; color: #8a8fa3; }
 .listing .tx { flex: 1; white-space: pre-wrap; overflow-wrap: anywhere; }
-.listing .cut .tx { color: #8a8fa3; }
-pre.cmd { font-family: Consolas, monospace; font-size: 8.8pt; background: #f6f7f9;
-          border-left: 2pt solid #8a8fa3; padding: 5pt 8pt; margin: 0 0 9pt 0; white-space: pre-wrap;
-          text-align: left; }
+.box { border: 1pt solid #2f54eb; background: #eef2ff; border-radius: 4pt; padding: 6pt 9pt;
+       margin: 6pt 0 9pt 0; break-inside: avoid; text-align: left; }
+.box .bt { font-weight: bold; color: #1d3bc7; margin-bottom: 2pt; font-size: 10pt; }
 /* cover */
-.cover { height: 252mm; display: flex; flex-direction: column; align-items: center; text-align: center;
+.cover { height: 257mm; display: flex; flex-direction: column; align-items: center; text-align: center;
          break-after: page; page-break-after: always; }
 .cover .inst { font-size: 13pt; line-height: 1.5; margin-top: 4mm; }
 .cover .inst b { font-size: 15pt; }
-.cover .rule { width: 60%; border-top: 1.2pt solid #0b1020; margin: 14mm 0 12mm 0; }
-.cover .title { font-size: 23pt; font-weight: bold; line-height: 1.25; color: #0b1020; margin: 0 8mm; }
+.cover .rule { width: 60%; border-top: 1.2pt solid #0b1020; margin: 16mm 0 12mm 0; }
+.cover .title { font-size: 22pt; font-weight: bold; line-height: 1.25; color: #0b1020; margin: 0 8mm; }
 .cover .sub { font-size: 13pt; margin-top: 7mm; font-style: italic; }
 .cover .course { font-size: 11.5pt; margin-top: 6mm; }
 .cover table { margin-top: 14mm; border-collapse: collapse; font-size: 11.5pt; }
 .cover table td { padding: 3pt 10pt; text-align: left; }
 .cover table th { padding: 3pt 10pt; text-align: left; border-bottom: 0.8pt solid #0b1020; }
-.cover .sup { margin-top: 10mm; font-size: 12pt; line-height: 1.6; }
+.cover .sup { margin-top: 12mm; font-size: 12pt; line-height: 1.6; }
 .cover .date { margin-top: auto; font-size: 12pt; }
-/* front matter */
-.front h1.fm { break-before: page; }
-.front h1.cont { break-before: auto; page-break-before: auto; margin-top: 18pt; }
-.lwrap.short, .twrap.short { break-inside: avoid; page-break-inside: avoid; }
-h1.app-cont { break-before: auto; page-break-before: auto; margin-top: 22pt; }
-.abstract p { text-align: justify; }
-.keywords { margin-top: 10pt; font-style: italic; }
-.toc { font-size: 10.8pt; }
-.toc .e { display: flex; align-items: baseline; margin: 2.2pt 0; break-inside: avoid; }
+.front { break-after: page; page-break-after: always; }
+.front h1 { margin-top: 0; }
+.keywords { margin-top: 6pt; font-style: italic; }
+.toc { font-size: 10.3pt; margin-top: 4pt; }
+.toc .e { display: flex; align-items: baseline; margin: 1.6pt 0; }
 .toc .e .t { flex: 0 1 auto; padding-right: 4pt; text-align: left; }
 .toc .e .d { flex: 1 1 auto; border-bottom: 1pt dotted #9aa0ad; transform: translateY(-3pt); min-width: 10pt; }
 .toc .e .p { flex: 0 0 auto; padding-left: 4pt; min-width: 18pt; text-align: right; }
-.toc .l1 { font-weight: bold; margin-top: 7pt; }
-.toc .l2 { padding-left: 18pt; }
-.toc .fe .t { padding-left: 0; }
-.refs p { padding-left: 26pt; text-indent: -26pt; text-align: left; font-size: 10.4pt; }
+.toc .l1 { font-weight: bold; margin-top: 4pt; }
+.toc .l2 { padding-left: 16pt; }
+.refs p { padding-left: 24pt; text-indent: -24pt; text-align: left; font-size: 9.8pt; margin-bottom: 3pt; }
 """
-
-
-def html_heading(b):
-    if b["level"] == 1:
-        num = f'<span class="num">Chapter {b["num"]}</span>' if b["num"] else ""
-        cls = ' class="app-cont"' if b["id"] in ("app:b", "app:c") else ""
-        return f'<h1 id="{b["anchor"]}"{cls}>{num}{to_html(b["text"])}</h1>'
-    num = f'<span class="num">{b["num"]}</span>' if b["num"] else ""
-    return f'<h2 id="{b["anchor"]}">{num}{to_html(b["text"])}</h2>'
 
 
 def html_table(d, b):
     cls = "data small" if b["small"] else "data"
-    if b["id"] == "tab:phases":
-        cls += " phase"
     cols = ""
     if b["widths"]:
         cols = "<colgroup>" + "".join(f'<col style="width:{w * 100:.1f}%">' for w in b["widths"]) + "</colgroup>"
     head = "".join(f"<th>{to_html(d.resolve(h))}</th>" for h in b["header"])
-    body = "".join("<tr>" + "".join(f"<td>{to_html(d.resolve(c))}</td>" for c in row) + "</tr>"
-                   for row in b["rows"])
+    body = []
+    for row in b["rows"]:
+        cells = []
+        for c in row:
+            m = LIGHT.match(c) if b.get("lights") else None
+            if m:
+                k = m.group(1)
+                cells.append(f'<td class="lt" style="background:{LIGHT_FILL[k]};color:{LIGHT_INK[k]}">{c}</td>')
+            else:
+                cells.append(f"<td>{to_html(d.resolve(c))}</td>")
+        body.append("<tr>" + "".join(cells) + "</tr>")
     cap = (f'<div class="tcap" id="{b["anchor"]}"><span class="cap-label">Table {b["num"]}.</span> '
            f'{to_html(d.resolve(b["caption"]))}</div>')
-    short = " short" if len(b["rows"]) <= 14 else ""
-    return f'<div class="twrap{short}">{cap}<table class="{cls}">{cols}<thead><tr>{head}</tr></thead><tbody>{body}</tbody></table></div>'
+    return (f'<div class="twrap">{cap}<table class="{cls}">{cols}<thead><tr>{head}</tr></thead>'
+            f'<tbody>{"".join(body)}</tbody></table></div>')
 
 
 def html_code(d, b):
     cap = (f'<div class="lcap" id="{b["anchor"]}"><span class="cap-label">Listing {b["num"]}.</span> '
            f'{to_html(d.resolve(b["caption"]))} ({to_html(code_range_text(b))})</div>')
+    rows = [f'<div class="l"><span class="ln">{"" if n is None else n}</span>'
+            f'<span class="tx">{html.escape(line) or "&#8203;"}</span></div>' for n, line in b["lines"]]
+    return f'<div class="lwrap">{cap}<div class="listing">{"".join(rows)}</div></div>'
+
+
+def html_console(d, b):
+    cap = (f'<div class="lcap" id="{b["anchor"]}"><span class="cap-label">Listing {b["num"]}.</span> '
+           f'{to_html(d.resolve(b["caption"]))}</div>')
     rows = []
-    for n, line in b["lines"]:
-        cls = "l cut" if n is None else "l"
-        rows.append(f'<div class="{cls}"><span class="ln">{"" if n is None else n}</span>'
-                    f'<span class="tx">{html.escape(line) or "&#8203;"}</span></div>')
-    short = " short" if len(b["lines"]) <= 22 else ""
-    return f'<div class="lwrap{short}">' + cap + '<div class="listing">' + "".join(rows) + "</div></div>"
+    for line in b["text"].split("\n"):
+        cls = "ln cmdl" if line.startswith("> ") else "ln"
+        if any("\u0600" <= ch <= "\u06ff" for ch in line):
+            cls += " ar"    # Consolas has no joined Arabic letters: use a proportional Arabic font
+        rows.append(f'<span class="{cls}">{html.escape(line) or "&#8203;"}</span>')
+    wrap = "lwrap" if len(rows) <= 18 else "lwrap long"   # long output may continue on the next page
+    return f'<div class="{wrap}">{cap}<div class="console">{"".join(rows)}</div></div>'
 
 
 def toc_entry(anchor, text, page, cls):
@@ -439,49 +400,23 @@ def build_html(d, pages):
   <div class="sup">Supervised by<br><b>{m['supervisor']}</b><br>Supervisor\u2019s full name: {C.BLANK}</div>
   <div class="date">Submission date: {C.BLANK}</div>
 </section>""")
-    out.append('<section class="front abstract"><h1 class="fm" id="abstract">Abstract</h1>')
+    out.append('<section class="front"><h1 id="abstract">Abstract</h1>')
     out += [f"<p>{to_html(p)}</p>" for p in C.ABSTRACT]
-    out.append(f'<p class="keywords">{to_html(C.KEYWORDS)}</p></section>')
-
-    def pg(anchor):
-        return pages.get(anchor, "")
-
-    toc = ['<section class="front toc"><h1 class="fm" id="contents">Table of Contents</h1>']
-    toc.append(toc_entry("abstract", "Abstract", pg("abstract"), "l1"))
-    for label, anchor in (("List of Figures", "lof"), ("List of Tables", "lot"), ("List of Listings", "lol")):
-        toc.append(toc_entry(anchor, label, pg(anchor), "l1"))
+    out.append(f'<p class="keywords">{to_html(C.KEYWORDS)}</p>')
+    out.append('<h1 id="contents">Contents</h1><div class="toc">')
     for h in d.headings:
-        text = f'{h["num"]}\u2002{plain(h["text"])}' if h["num"] else plain(h["text"])
-        toc.append(toc_entry(h["anchor"], html.escape(text), pg(h["anchor"]), f'l{h["level"]}'))
-        if h["id"] == "sec:future":
-            toc.append(toc_entry("references", "References", pg("references"), "l1"))
-    toc.append("</section>")
-    out += toc
-    for title, anchor, items, word in (("List of Figures", "lof", d.figures, "Figure"),
-                                       ("List of Tables", "lot", d.tables, "Table"),
-                                       ("List of Listings", "lol", d.listings, "Listing")):
-        cls = "fm" if anchor == "lof" else "fm cont"
-        out.append(f'<section class="front toc"><h1 class="{cls}" id="{anchor}">{title}</h1>')
-        for b in items:
-            text = f'{word} {b["num"]}.\u2002{plain(d.resolve(b["caption"]))}'
-            if len(text) > 120:
-                text = text[:117].rsplit(" ", 1)[0] + " \u2026"
-            out.append(toc_entry(b["anchor"], html.escape(text), pg(b["anchor"]), "fe"))
-        out.append("</section>")
+        text = f'{h["num"]}\u2002{plain(h["text"])}'
+        out.append(toc_entry(h["anchor"], html.escape(text), pages.get(h["anchor"], ""), f'l{h["level"]}'))
+    out.append(toc_entry("references", "References", pages.get("references", ""), "l1"))
+    out.append("</div></section>")
 
-    refs_done = False
     for b in d.body:
         t = b["t"]
-        if t == "h" and b["level"] == 1 and not b["numbered"] and not refs_done:
-            out.append('<section class="refs"><h1 id="references">References</h1>')
-            out += [f"<p>[{i}]\u2003{to_html(r)}</p>" for i, r in enumerate(d.references(), 1)]
-            out.append("</section>")
-            refs_done = True
         if t == "h":
-            out.append(html_heading(b))
+            tag = "h1" if b["level"] == 1 else "h2"
+            out.append(f'<{tag} id="{b["anchor"]}"><span class="num">{b["num"]}</span>{to_html(b["text"])}</{tag}>')
         elif t == "p":
-            left = ' style="text-align:left"' if "https://" in b["text"] else ""
-            out.append(f"<p{left}>{to_html(d.resolve(b['text']))}</p>")
+            out.append(f"<p>{to_html(d.resolve(b['text']))}</p>")
         elif t in ("ul", "ol"):
             items = "".join(f"<li>{to_html(d.resolve(i))}</li>" for i in b["items"])
             out.append(f"<{t}>{items}</{t}>")
@@ -494,18 +429,40 @@ def build_html(d, pages):
             out.append(f'<figure id="{b["anchor"]}"><img src="figures/{b["src"]}" style="width:{b["width"] * 100:.0f}%">'
                        f'<figcaption><span class="cap-label">Fig. {b["num"]}.</span> {to_html(d.resolve(b["caption"]))}'
                        f"</figcaption></figure>")
+        elif t == "figs":
+            cells = "".join(f'<div class="cell" style="width:{w * 100 - 2:.0f}%"><img src="figures/{src}" style="width:100%">'
+                            + (f'<div class="sub">{html.escape(lab)}</div>' if lab else "") + "</div>"
+                            for src, w, lab in b["items"])
+            out.append(f'<figure id="{b["anchor"]}"><div class="row">{cells}</div>'
+                       f'<figcaption><span class="cap-label">Fig. {b["num"]}.</span> {to_html(d.resolve(b["caption"]))}'
+                       f"</figcaption></figure>")
         elif t == "code":
             out.append(html_code(d, b))
-        elif t == "pre":
-            out.append(f'<pre class="cmd">{html.escape(b["text"])}</pre>')
-    out.append("</body></html>")
+        elif t == "console":
+            out.append(html_console(d, b))
+        elif t == "box":
+            out.append(f'<div class="box"><div class="bt">{html.escape(b["title"])}</div>{to_html(d.resolve(b["text"]))}</div>')
+    out.append('<section class="refs"><h1 id="references">References</h1>')
+    out += [f"<p>[{i}]\u2003{to_html(r)}</p>" for i, r in enumerate(d.references(), 1)]
+    out.append("</section></body></html>")
     return "\n".join(out)
 
 
 def chrome_pdf(html_path, pdf_path):
-    cmd = [str(CHROME), "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
-           "--allow-file-access-from-files", f"--print-to-pdf={pdf_path}", html_path.as_uri()]
-    subprocess.run(cmd, check=True, capture_output=True, timeout=180)
+    for attempt in range(3):
+        profile = tempfile.mkdtemp(prefix="trafficsim-report-chrome-")
+        proc = subprocess.Popen([str(CHROME), "--headless=new", "--disable-gpu", "--no-pdf-header-footer",
+                                 "--no-first-run", "--disable-extensions", f"--user-data-dir={profile}",
+                                 "--allow-file-access-from-files", f"--print-to-pdf={pdf_path}", html_path.as_uri()],
+                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        try:
+            proc.wait(timeout=90)
+            shutil.rmtree(profile, ignore_errors=True)
+            if pdf_path.exists():
+                return
+        except subprocess.TimeoutExpired:
+            subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], capture_output=True)
+    raise RuntimeError("Chrome did not print the PDF")
 
 
 def page_map(pdf_path, anchors):
@@ -519,7 +476,6 @@ def page_map(pdf_path, anchors):
             target = link.get("page", -1)
             if name in anchors and target is not None and target >= 0:
                 found.setdefault(name, target + 1)
-    # fallback: search the heading text on pages
     doc.close()
     return found
 
@@ -534,45 +490,41 @@ def finish_pdf(raw_pdf, out_pdf, outline):
         w = page.rect.width
         label = str(i + 1)
         tl = pymupdf.get_text_length(label, fontname="tiro", fontsize=10)
-        page.insert_text(((w - tl) / 2, page.rect.height - 30), label, fontname="tiro", fontsize=10,
+        page.insert_text(((w - tl) / 2, page.rect.height - 28), label, fontname="tiro", fontsize=10,
                          color=(0.2, 0.2, 0.2))
-        if i >= 2:
-            head = C.META["running"]
-            hl = pymupdf.get_text_length(head, fontname="tiit", fontsize=8.5)
-            page.insert_text((w - 56.7 - hl, 40), head, fontname="tiit", fontsize=8.5, color=(0.45, 0.45, 0.5))
-            page.draw_line((56.7, 45), (w - 56.7, 45), color=(0.75, 0.76, 0.8), width=0.4)
+        head = C.META["running"]
+        hl = pymupdf.get_text_length(head, fontname="tiit", fontsize=8.5)
+        page.insert_text((w - 51 - hl, 38), head, fontname="tiit", fontsize=8.5, color=(0.45, 0.45, 0.5))
+        page.draw_line((51, 43), (w - 51, 43), color=(0.75, 0.76, 0.8), width=0.4)
     doc.set_toc([[lvl, title, p] for lvl, title, p in outline if p])
     doc.set_metadata({"title": C.META["title"], "subject": C.META["subtitle"],
-                      "author": ", ".join(C.META["students"]), "keywords": "traffic simulation, Dijkstra, WebSocket"})
+                      "author": ", ".join(C.META["students"]),
+                      "keywords": "traffic simulation, Dijkstra, Python, object-oriented design"})
     doc.save(out_pdf, garbage=3, deflate=True)
     doc.close()
     return n
 
 
 def build_pdf(d):
-    anchors = {"abstract", "lof", "lot", "lol", "references"} | {h["anchor"] for h in d.headings} \
-        | {b["anchor"] for b in d.figures + d.tables + d.listings}
+    anchors = {"abstract", "contents", "references"} | {h["anchor"] for h in d.headings}
     raw = HERE / "_pass.pdf"
     pages = {}
-    for attempt in range(3):
+    for _ in range(3):
         HTML_OUT.write_text(build_html(d, pages), encoding="utf-8")
+        if raw.exists():
+            raw.unlink()
         chrome_pdf(HTML_OUT, raw)
-        new = page_map(raw, anchors)
-        missing = anchors - set(new)
+        new = page_map(raw, anchors - {"abstract", "contents"})
+        missing = anchors - {"abstract", "contents"} - set(new)
         if missing:
             raise RuntimeError(f"no page found for {sorted(missing)[:8]} …")
         if new == pages:
             break
         pages = new
-    outline = [[1, "Abstract", pages["abstract"]], [1, "Table of Contents", pages.get("contents", 3)],
-               [1, "List of Figures", pages["lof"]], [1, "List of Tables", pages["lot"]],
-               [1, "List of Listings", pages["lol"]]]
+    outline = [[1, "Abstract", 2], [1, "Contents", 2]]
     for h in d.headings:
-        title = f'{h["num"]} {plain(h["text"])}' if h["num"] else plain(h["text"])
-        outline.append([h["level"], title, pages[h["anchor"]]])
-        if h["id"] == "sec:future":
-            outline.append([1, "References", pages["references"]])
-    # set_toc needs a valid hierarchy: level 2 entries must follow a level 1
+        outline.append([h["level"], f'{h["num"]} {plain(h["text"])}', pages[h["anchor"]]])
+    outline.append([1, "References", pages["references"]])
     n = finish_pdf(raw, PDF_OUT, outline)
     raw.unlink()
     return n, pages
@@ -582,7 +534,6 @@ def build_pdf(d):
 
 def build_docx(d):
     from docx import Document
-    from docx.enum.section import WD_SECTION
     from docx.enum.style import WD_STYLE_TYPE
     from docx.enum.table import WD_TABLE_ALIGNMENT
     from docx.enum.text import WD_ALIGN_PARAGRAPH, WD_BREAK, WD_TAB_ALIGNMENT
@@ -593,10 +544,10 @@ def build_docx(d):
     doc = Document()
     sec = doc.sections[0]
     sec.page_width, sec.page_height = Mm(210), Mm(297)
-    sec.top_margin = sec.bottom_margin = Mm(22)
-    sec.left_margin = sec.right_margin = Mm(20)
-    sec.header_distance = sec.footer_distance = Mm(10)
-    text_width = Mm(170)
+    sec.top_margin = sec.bottom_margin = Mm(19)
+    sec.left_margin = sec.right_margin = Mm(18)
+    sec.header_distance = sec.footer_distance = Mm(9)
+    text_width = Mm(174)
 
     def set_font(style, name, size=None, bold=None, color=None, italic=None):
         style.font.name = name
@@ -620,20 +571,18 @@ def build_docx(d):
             style.font.color.rgb = RGBColor.from_string(color)
 
     styles = doc.styles
-    normal = styles["Normal"]
-    set_font(normal, "Cambria", 11)
-    normal.paragraph_format.space_after = Pt(6)
-    normal.paragraph_format.line_spacing = 1.15
-    for name, size, before, after in (("Heading 1", 18, 0, 12), ("Heading 2", 13.5, 12, 5), ("Title", 22, 0, 0)):
+    set_font(styles["Normal"], "Cambria", 10.5)
+    styles["Normal"].paragraph_format.space_after = Pt(5)
+    styles["Normal"].paragraph_format.line_spacing = 1.1
+    for name, size, before, after in (("Heading 1", 15, 14, 6), ("Heading 2", 12, 9, 4)):
         st = styles[name]
         set_font(st, "Cambria", size, bold=True, color="0B1020")
         st.paragraph_format.space_before = Pt(before)
         st.paragraph_format.space_after = Pt(after)
         st.paragraph_format.keep_with_next = True
-    styles["Heading 1"].paragraph_format.page_break_before = True
     cap = styles["Caption"]
-    set_font(cap, "Cambria", 9.5, bold=False, color="222222", italic=False)
-    cap.paragraph_format.space_after = Pt(8)
+    set_font(cap, "Cambria", 9, bold=False, color="222222", italic=False)
+    cap.paragraph_format.space_after = Pt(7)
 
     def new_style(name, base="Normal"):
         st = styles.add_style(name, WD_STYLE_TYPE.PARAGRAPH)
@@ -641,26 +590,23 @@ def build_docx(d):
         return st
 
     code = new_style("Code")
-    set_font(code, "Consolas", 8.5)
-    code.paragraph_format.space_after = Pt(0)
-    code.paragraph_format.space_before = Pt(0)
-    code.paragraph_format.line_spacing = 1.0
-    code.paragraph_format.left_indent = Mm(9)
-    code.paragraph_format.first_line_indent = Mm(-9)
-    code.paragraph_format.tab_stops.add_tab_stop(Mm(9))
+    set_font(code, "Consolas", 8)
+    pf = code.paragraph_format
+    pf.space_after = pf.space_before = Pt(0)
+    pf.line_spacing = 1.0
+    pf.left_indent, pf.first_line_indent = Mm(9), Mm(-9)
+    pf.tab_stops.add_tab_stop(Mm(9))
     front = new_style("Front Heading")
-    set_font(front, "Cambria", 18, bold=True, color="0B1020")
-    front.paragraph_format.page_break_before = True
-    front.paragraph_format.space_after = Pt(12)
+    set_font(front, "Cambria", 15, bold=True, color="0B1020")
+    front.paragraph_format.space_after = Pt(8)
     front.paragraph_format.keep_with_next = True
     tabletext = new_style("Table Text")
-    set_font(tabletext, "Cambria", 9)
+    set_font(tabletext, "Cambria", 8.5)
     tabletext.paragraph_format.space_after = Pt(0)
     tabletext.paragraph_format.line_spacing = 1.0
     refst = new_style("Reference")
-    set_font(refst, "Cambria", 10)
-    refst.paragraph_format.left_indent = Mm(9)
-    refst.paragraph_format.first_line_indent = Mm(-9)
+    set_font(refst, "Cambria", 9.5)
+    refst.paragraph_format.left_indent, refst.paragraph_format.first_line_indent = Mm(9), Mm(-9)
     refst.paragraph_format.tab_stops.add_tab_stop(Mm(9))
 
     def shade(element_pr, fill):
@@ -680,76 +626,52 @@ def build_docx(d):
             if "code" in st:
                 r.font.name = "Consolas"
                 r._element.get_or_add_rPr().get_or_add_rFonts().set(qn("w:hAnsi"), "Consolas")
-                r.font.size = Pt((size or 11) - 1.5)
+                r.font.size = Pt((size or 10.5) - 1.5)
             elif size:
                 r.font.size = Pt(size)
         return par
 
     def add_field(par, instr, cached=""):
-        r = par.add_run()
-        fc = OxmlElement("w:fldChar")
-        fc.set(qn("w:fldCharType"), "begin")
-        r._element.append(fc)
-        r = par.add_run()
-        it = OxmlElement("w:instrText")
-        it.set(qn("xml:space"), "preserve")
-        it.text = f" {instr} "
-        r._element.append(it)
-        r = par.add_run()
-        fc = OxmlElement("w:fldChar")
-        fc.set(qn("w:fldCharType"), "separate")
-        r._element.append(fc)
+        for kind, extra in (("begin", None), (None, instr), ("separate", None)):
+            r = par.add_run()
+            if kind:
+                fc = OxmlElement("w:fldChar")
+                fc.set(qn("w:fldCharType"), kind)
+                r._element.append(fc)
+            else:
+                it = OxmlElement("w:instrText")
+                it.set(qn("xml:space"), "preserve")
+                it.text = f" {extra} "
+                r._element.append(it)
         par.add_run(cached)
         r = par.add_run()
         fc = OxmlElement("w:fldChar")
         fc.set(qn("w:fldCharType"), "end")
         r._element.append(fc)
 
-    def field_block(instr, entries, style=None):
-        """A TOC-like field whose cached result spans several paragraphs."""
-        first = doc.add_paragraph(style=style)
-        r = first.add_run()
-        fc = OxmlElement("w:fldChar")
-        fc.set(qn("w:fldCharType"), "begin")
-        r._element.append(fc)
-        r = first.add_run()
-        it = OxmlElement("w:instrText")
-        it.set(qn("xml:space"), "preserve")
-        it.text = f" {instr} "
-        r._element.append(it)
-        r = first.add_run()
-        fc = OxmlElement("w:fldChar")
-        fc.set(qn("w:fldCharType"), "separate")
-        r._element.append(fc)
-        par = first
-        for i, (text, indent, bold) in enumerate(entries):
-            if i:
-                par = doc.add_paragraph(style=style)
-            par.paragraph_format.left_indent = Mm(indent)
-            par.paragraph_format.space_after = Pt(2)
-            run = par.add_run(text)
-            run.bold = bold
-        r = par.add_run()
-        fc = OxmlElement("w:fldChar")
-        fc.set(qn("w:fldCharType"), "end")
-        r._element.append(fc)
-
-    def caption(label_word, num, text, seq):
+    def caption(word, num, text, seq):
         par = doc.add_paragraph(style="Caption")
-        r = par.add_run(f"{label_word} ")
+        r = par.add_run(f"{word} ")
         r.bold = True
         add_field(par, f"SEQ {seq} \\* ARABIC", str(num))
         par.runs[-1].bold = True
-        r = par.add_run(". ")
-        r.bold = True
-        add_runs(par, text, size=9.5)
+        par.add_run(". ").bold = True
+        add_runs(par, text, size=9)
         return par
+
+    def no_borders(table):
+        tblpr = table._tbl.tblPr
+        b = OxmlElement("w:tblBorders")
+        for edge in ("top", "left", "bottom", "right", "insideH", "insideV"):
+            e = OxmlElement(f"w:{edge}")
+            e.set(qn("w:val"), "nil")
+            b.append(e)
+        tblpr.append(b)
 
     # --- cover
     m = C.META
-    for i, (txt, size, bold, space) in enumerate([
-            (m["university"], 16, True, 0), (m["college"], 13, False, 0), (m["department"], 13, False, 0),
-            (m["stage"], 13, False, 0)]):
+    for txt, size, bold in ((m["university"], 16, True), (m["college"], 13, False),
+                            (m["department"], 13, False), (m["stage"], 13, False)):
         p = doc.add_paragraph()
         p.alignment = WD_ALIGN_PARAGRAPH.CENTER
         p.paragraph_format.space_after = Pt(2)
@@ -759,7 +681,7 @@ def build_docx(d):
     p.paragraph_format.space_before = Pt(60)
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
     r = p.add_run(m["title"])
-    r.font.size, r.bold = Pt(22), True
+    r.font.size, r.bold = Pt(21), True
     r.font.color.rgb = RGBColor.from_string("0B1020")
     p = doc.add_paragraph()
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -772,15 +694,11 @@ def build_docx(d):
     t = doc.add_table(rows=1 + len(m["students"]), cols=2)
     t.alignment = WD_TABLE_ALIGNMENT.CENTER
     for j, h in enumerate(("Prepared by", "Student ID")):
-        cell = t.rows[0].cells[j]
-        cell.text = ""
-        cell.paragraphs[0].add_run(h).bold = True
+        t.rows[0].cells[j].paragraphs[0].add_run(h).bold = True
     for i, s in enumerate(m["students"], 1):
         t.rows[i].cells[0].text = s
         t.rows[i].cells[1].text = C.BLANK
-    for row in t.rows:
-        row.cells[0].width, row.cells[1].width = Mm(75), Mm(40)
-    for txt, bold, before in ((("Supervised by"), False, 30), (m["supervisor"], True, 0),
+    for txt, bold, before in (("Supervised by", False, 30), (m["supervisor"], True, 0),
                               (f"Supervisor\u2019s full name: {C.BLANK}", False, 0),
                               (f"Submission date: {C.BLANK}", False, 40)):
         p = doc.add_paragraph()
@@ -789,6 +707,7 @@ def build_docx(d):
         p.paragraph_format.space_after = Pt(2)
         r = p.add_run(txt)
         r.bold, r.font.size = bold, Pt(12)
+    doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
 
     # --- header/footer (not on the cover)
     sec.different_first_page_header_footer = True
@@ -801,33 +720,18 @@ def build_docx(d):
     hr.italic, hr.font.size = True, Pt(8.5)
     hr.font.color.rgb = RGBColor.from_string("6B6F80")
 
-    # --- abstract
+    # --- abstract and contents
     doc.add_paragraph("Abstract", style="Front Heading")
     for ptxt in C.ABSTRACT:
-        p = add_runs(doc.add_paragraph(), ptxt)
-        p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+        add_runs(doc.add_paragraph(), ptxt).alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
     p = add_runs(doc.add_paragraph(), C.KEYWORDS)
     for r in p.runs:
         r.italic = True
-
-    # --- TOC and lists (Word fields; the cached text is the list without page numbers)
-    doc.add_paragraph("Table of Contents", style="Front Heading")
-    entries = []
-    for h in d.headings:
-        text = f'{h["num"]}  {plain(h["text"])}' if h["num"] else plain(h["text"])
-        entries.append((text, 0 if h["level"] == 1 else 6, h["level"] == 1))
-        if h["id"] == "sec:future":
-            entries.append(("References", 0, True))
-    field_block('TOC \\o "1-2" \\h \\z \\u', entries)
-    note = doc.add_paragraph()
-    rn = note.add_run("(Page numbers are filled in when Word updates the fields: References \u2192 Update Table, or F9.)")
-    rn.italic, rn.font.size = True, Pt(8.5)
-    for title, items, word, seq in (("List of Figures", d.figures, "Figure", "Figure"),
-                                    ("List of Tables", d.tables, "Table", "Table"),
-                                    ("List of Listings", d.listings, "Listing", "Listing")):
-        doc.add_paragraph(title, style="Front Heading")
-        field_block(f'TOC \\h \\z \\c "{seq}"',
-                    [(f'{word} {b["num"]}. {plain(d.resolve(b["caption"]))}', 0, False) for b in items])
+    doc.add_paragraph("Contents", style="Front Heading")
+    first = doc.add_paragraph()
+    add_field(first, 'TOC \\o "1-2" \\h \\z \\u',
+              "Right-click and choose Update Field (or press F9) to fill in the table of contents.")
+    doc.add_paragraph().add_run().add_break(WD_BREAK.PAGE)
 
     # --- body
     def add_table(b):
@@ -839,74 +743,72 @@ def build_docx(d):
         t.autofit = False
         widths = b["widths"] or [1 / ncols] * ncols
         size = 8 if b["small"] else 9
-        if b["id"] == "tab:phases":
-            size = 8
         for i, row in enumerate([b["header"]] + b["rows"]):
-            cells = t.rows[i].cells
             for j, val in enumerate(row):
-                cell = cells[j]
+                cell = t.rows[i].cells[j]
                 cell.width = int(text_width * widths[j])
                 par = cell.paragraphs[0]
                 par.style = "Table Text"
-                add_runs(par, d.resolve(val), size=size, base_bold=(i == 0))
+                lm = LIGHT.match(val) if (b.get("lights") and i) else None
+                if lm:
+                    k = lm.group(1)
+                    r = par.add_run(val)
+                    r.bold, r.font.size = True, Pt(size)
+                    r.font.color.rgb = RGBColor.from_string(LIGHT_INK[k][1:])
+                    par.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                    shade(cell._element.get_or_add_tcPr(), LIGHT_FILL[k][1:])
+                else:
+                    add_runs(par, d.resolve(val), size=size, base_bold=(i == 0))
                 if i == 0:
                     shade(cell._element.get_or_add_tcPr(), "E9ECF3")
-        trpr = t.rows[0]._tr.get_or_add_trPr()
         th = OxmlElement("w:tblHeader")
         th.set(qn("w:val"), "true")
-        trpr.append(th)
+        t.rows[0]._tr.get_or_add_trPr().append(th)
         for row in t.rows:
             cant = OxmlElement("w:cantSplit")
             cant.set(qn("w:val"), "true")
             row._tr.get_or_add_trPr().append(cant)
-        doc.add_paragraph().paragraph_format.space_after = Pt(2)
+        doc.add_paragraph().paragraph_format.space_after = Pt(0)
 
-    def add_code(b):
-        caption("Listing", b["num"], d.resolve(b["caption"]) + f" ({code_range_text(b)})", "Listing") \
-            .paragraph_format.keep_with_next = True
-        last = len(b["lines"]) - 1
-        for k, (n, line) in enumerate(b["lines"]):
+    def code_lines(lines, fill, color=None, rtl=False):
+        last = len(lines) - 1
+        for k, (num, line) in enumerate(lines):
             par = doc.add_paragraph(style="Code")
-            shade(par._p.get_or_add_pPr(), "F3F4F7")
-            if len(b["lines"]) <= 40 and k < last:
+            shade(par._p.get_or_add_pPr(), fill)
+            if k < last and len(lines) <= 45:
                 par.paragraph_format.keep_with_next = True
-            rn = par.add_run(("" if n is None else str(n)) + "\t")
-            rn.font.color.rgb = RGBColor.from_string("8A8FA3")
-            rt = par.add_run(line if line else "")
-            if n is None:
-                rt.font.color.rgb = RGBColor.from_string("8A8FA3")
-        doc.add_paragraph().paragraph_format.space_after = Pt(2)
+            if num is not None:
+                rn = par.add_run(f"{num}\t")
+                rn.font.color.rgb = RGBColor.from_string("8A8FA3")
+            elif color is None:
+                par.add_run("\t")
+            else:
+                par.paragraph_format.left_indent = Mm(3)
+                par.paragraph_format.first_line_indent = Mm(0)
+            rt = par.add_run(line)
+            if color:
+                rt.font.color.rgb = RGBColor.from_string("86EFAC" if line.startswith("> ") else color)
+            if rtl and any("\u0600" <= ch <= "\u06ff" for ch in line):
+                bidi = OxmlElement("w:bidi")
+                par._p.get_or_add_pPr().append(bidi)
+                rt._element.get_or_add_rPr().append(OxmlElement("w:rtl"))
+        doc.add_paragraph().paragraph_format.space_after = Pt(0)
 
-    refs_done = False
     for b in d.body:
         t = b["t"]
-        if t == "h" and b["level"] == 1 and not b["numbered"] and not refs_done:
-            doc.add_heading("References", level=1)
-            for i, ref in enumerate(d.references(), 1):
-                add_runs(doc.add_paragraph(style="Reference"), f"[{i}]\t{ref}", size=10)
-            refs_done = True
         if t == "h":
-            text = f'{b["num"]}  {plain(b["text"])}' if b["num"] else plain(b["text"])
-            if b["level"] == 1 and b["num"]:
-                text = f'{b["num"]}  {plain(b["text"])}'
-            doc.add_heading(text, level=b["level"])
+            doc.add_heading(f'{b["num"]}  {plain(b["text"])}', level=b["level"])
         elif t == "p":
-            p = add_runs(doc.add_paragraph(), d.resolve(b["text"]))
-            p.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
+            add_runs(doc.add_paragraph(), d.resolve(b["text"])).alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
         elif t in ("ul", "ol"):
             st = "List Bullet" if t == "ul" else "List Number"
             for item in b["items"]:
-                p = add_runs(doc.add_paragraph(style=st), d.resolve(item))
-                p.paragraph_format.space_after = Pt(3)
-            if t == "ol":
-                # restart numbering for each list: give every ordered list its own w:num
-                restart_numbering(doc, b, qn, OxmlElement)
+                add_runs(doc.add_paragraph(style=st), d.resolve(item)).paragraph_format.space_after = Pt(2)
         elif t == "eq":
             p = doc.add_paragraph()
-            p.paragraph_format.tab_stops.add_tab_stop(Mm(85), WD_TAB_ALIGNMENT.CENTER)
-            p.paragraph_format.tab_stops.add_tab_stop(Mm(170), WD_TAB_ALIGNMENT.RIGHT)
-            r = p.add_run("\t" + b["text"])
-            r.italic = True
+            p.paragraph_format.tab_stops.add_tab_stop(Mm(87), WD_TAB_ALIGNMENT.CENTER)
+            p.paragraph_format.tab_stops.add_tab_stop(Mm(174), WD_TAB_ALIGNMENT.RIGHT)
+            p.add_run("\t" + b["text"]).italic = True
             p.add_run(f"\t({b['num']})")
         elif t == "table":
             add_table(b)
@@ -916,68 +818,57 @@ def build_docx(d):
             p.paragraph_format.keep_with_next = True
             p.add_run().add_picture(str(FIGDIR / b["src"]), width=int(text_width * min(b["width"], 1.0)))
             caption("Figure", b["num"], d.resolve(b["caption"]), "Figure")
+        elif t == "figs":
+            if len(b["items"]) == 1:
+                src, w, lab = b["items"][0]
+                p = doc.add_paragraph()
+                p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                p.paragraph_format.keep_with_next = True
+                p.add_run().add_picture(str(FIGDIR / src), width=int(text_width * 0.55))
+            else:
+                tb = doc.add_table(rows=1, cols=len(b["items"]))
+                tb.alignment = WD_TABLE_ALIGNMENT.CENTER
+                no_borders(tb)
+                for j, (src, w, lab) in enumerate(b["items"]):
+                    cell = tb.rows[0].cells[j]
+                    cell.width = int(text_width * w)
+                    par = cell.paragraphs[0]
+                    par.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                    par.add_run().add_picture(str(FIGDIR / src), width=int(text_width * w * 0.92))
+                    if lab:
+                        lp = cell.add_paragraph(lab)
+                        lp.alignment = WD_ALIGN_PARAGRAPH.CENTER
+                        lp.runs[0].font.size = Pt(9)
+            caption("Figure", b["num"], d.resolve(b["caption"]), "Figure")
         elif t == "code":
-            add_code(b)
-        elif t == "pre":
-            for line in b["text"].split("\n"):
-                par = doc.add_paragraph(style="Code")
-                par.paragraph_format.first_line_indent = Mm(0)
-                par.paragraph_format.left_indent = Mm(3)
-                shade(par._p.get_or_add_pPr(), "F3F4F7")
-                par.add_run(line)
-            doc.add_paragraph().paragraph_format.space_after = Pt(2)
+            caption("Listing", b["num"], d.resolve(b["caption"]) + f" ({code_range_text(b)})", "Listing") \
+                .paragraph_format.keep_with_next = True
+            code_lines(b["lines"], "F3F4F7")
+        elif t == "console":
+            caption("Listing", b["num"], d.resolve(b["caption"]), "Listing").paragraph_format.keep_with_next = True
+            code_lines([(None, ln) for ln in b["text"].split("\n")], "0F172A", color="E5E7EB", rtl=b["rtl"])
+        elif t == "box":
+            tb = doc.add_table(rows=1, cols=1)
+            tb.alignment = WD_TABLE_ALIGNMENT.CENTER
+            cell = tb.rows[0].cells[0]
+            cell.width = text_width
+            shade(cell._element.get_or_add_tcPr(), "EEF2FF")
+            par = cell.paragraphs[0]
+            r = par.add_run(b["title"])
+            r.bold = True
+            r.font.color.rgb = RGBColor.from_string("1D3BC7")
+            add_runs(cell.add_paragraph(), d.resolve(b["text"]), size=10)
+            doc.add_paragraph().paragraph_format.space_after = Pt(0)
+    doc.add_heading("References", level=1)
+    for i, ref in enumerate(d.references(), 1):
+        add_runs(doc.add_paragraph(style="Reference"), f"[{i}]\t{ref}", size=9.5)
 
-    # ask Word to refresh the TOC/lists and page fields when the file is opened
     upd = OxmlElement("w:updateFields")
     upd.set(qn("w:val"), "true")
     doc.settings.element.append(upd)
     cp = doc.core_properties
-    cp.title, cp.subject = m["title"], m["subtitle"]
-    cp.author = ", ".join(m["students"])
+    cp.title, cp.subject, cp.author = m["title"], m["subtitle"], ", ".join(m["students"])
     doc.save(DOCX_OUT)
-
-
-_num_counter = [0]
-
-
-def restart_numbering(doc, block, qn, OxmlElement):
-    """Make the last len(items) 'List Number' paragraphs start again at 1."""
-    numbering = doc.part.numbering_part.numbering_definitions._numbering
-    style = doc.styles["List Number"]
-    num_pr = style.element.pPr.find(qn("w:numPr"))
-    abstract_id = None
-    if num_pr is not None:
-        num_id = num_pr.find(qn("w:numId")).get(qn("w:val"))
-        for num in numbering.findall(qn("w:num")):
-            if num.get(qn("w:numId")) == num_id:
-                abstract_id = num.find(qn("w:abstractNumId")).get(qn("w:val"))
-    if abstract_id is None:
-        return
-    new_id = str(1000 + _num_counter[0])
-    _num_counter[0] += 1
-    num = OxmlElement("w:num")
-    num.set(qn("w:numId"), new_id)
-    an = OxmlElement("w:abstractNumId")
-    an.set(qn("w:val"), abstract_id)
-    num.append(an)
-    ov = OxmlElement("w:lvlOverride")
-    ov.set(qn("w:ilvl"), "0")
-    so = OxmlElement("w:startOverride")
-    so.set(qn("w:val"), "1")
-    ov.append(so)
-    num.append(ov)
-    numbering.append(num)
-    pars = doc.paragraphs[-len(block["items"]):]
-    for par in pars:
-        ppr = par._p.get_or_add_pPr()
-        npr = OxmlElement("w:numPr")
-        il = OxmlElement("w:ilvl")
-        il.set(qn("w:val"), "0")
-        ni = OxmlElement("w:numId")
-        ni.set(qn("w:val"), new_id)
-        npr.append(il)
-        npr.append(ni)
-        ppr.append(npr)
 
 
 # ----- main ---------------------------------------------------------------------------------------
@@ -987,14 +878,15 @@ def main():
     d = Doc()
     n_pages, pages = build_pdf(d)
     build_docx(d)
-    words = len(" ".join(C.ABSTRACT).split())
     print(f"PDF: {PDF_OUT.name}, {n_pages} pages, {PDF_OUT.stat().st_size / 1024:.0f} KB")
     print(f"DOCX: {DOCX_OUT.name}, {DOCX_OUT.stat().st_size / 1024:.0f} KB")
     print(f"figures {len(d.figures)}, tables {len(d.tables)}, listings {len(d.listings)}, "
-          f"references {len(d.cites)}, abstract {words} words")
+          f"references {len(d.cites)}")
     for h in d.headings:
-        if h["level"] == 1:
-            print(f"  p.{pages[h['anchor']]:>3}  {h['num']} {plain(h['text'])}")
+        print(f"  p.{pages[h['anchor']]:>3}  {h['num']:<4} {plain(h['text'])}")
+    print(f"  p.{pages['references']:>3}  References")
+    if n_pages > MAX_PAGES:
+        print(f"WARNING: {n_pages} pages > {MAX_PAGES}")
 
 
 if __name__ == "__main__":

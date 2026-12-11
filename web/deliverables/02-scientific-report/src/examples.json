@@ -1,0 +1,538 @@
+{
+ "timeline": [
+  {
+   "minute": 1,
+   "ns": "Green",
+   "ns_min": 1,
+   "ew": "Red",
+   "ew_min": 2,
+   "limit": 2,
+   "queue_before": 10,
+   "released": [
+    "F1",
+    "F2"
+   ],
+   "queue_after": [
+    "F3",
+    "F4",
+    "F5",
+    "F6",
+    "F7",
+    "F8",
+    "F9",
+    "F10"
+   ],
+   "arrived": []
+  },
+  {
+   "minute": 2,
+   "ns": "Green",
+   "ns_min": 2,
+   "ew": "Red",
+   "ew_min": 3,
+   "limit": 2,
+   "queue_before": 8,
+   "released": [
+    "F3",
+    "F4"
+   ],
+   "queue_after": [
+    "F5",
+    "F6",
+    "F7",
+    "F8",
+    "F9",
+    "F10"
+   ],
+   "arrived": [
+    "F1",
+    "F2"
+   ]
+  },
+  {
+   "minute": 3,
+   "ns": "Green",
+   "ns_min": 3,
+   "ew": "Red",
+   "ew_min": 4,
+   "limit": 2,
+   "queue_before": 6,
+   "released": [
+    "F5",
+    "F6"
+   ],
+   "queue_after": [
+    "F7",
+    "F8",
+    "F9",
+    "F10"
+   ],
+   "arrived": [
+    "F3",
+    "F4"
+   ]
+  },
+  {
+   "minute": 4,
+   "ns": "Yellow",
+   "ns_min": 1,
+   "ew": "Red",
+   "ew_min": 5,
+   "limit": 1,
+   "queue_before": 4,
+   "released": [
+    "F7"
+   ],
+   "queue_after": [
+    "F8",
+    "F9",
+    "F10"
+   ],
+   "arrived": [
+    "F5",
+    "F6"
+   ]
+  },
+  {
+   "minute": 5,
+   "ns": "Red",
+   "ns_min": 1,
+   "ew": "Green",
+   "ew_min": 1,
+   "limit": 0,
+   "queue_before": 3,
+   "released": [],
+   "queue_after": [
+    "F8",
+    "F9",
+    "F10"
+   ],
+   "arrived": [
+    "F7"
+   ]
+  },
+  {
+   "minute": 6,
+   "ns": "Red",
+   "ns_min": 2,
+   "ew": "Green",
+   "ew_min": 2,
+   "limit": 0,
+   "queue_before": 3,
+   "released": [],
+   "queue_after": [
+    "F8",
+    "F9",
+    "F10"
+   ],
+   "arrived": []
+  },
+  {
+   "minute": 7,
+   "ns": "Red",
+   "ns_min": 3,
+   "ew": "Green",
+   "ew_min": 3,
+   "limit": 0,
+   "queue_before": 3,
+   "released": [],
+   "queue_after": [
+    "F8",
+    "F9",
+    "F10"
+   ],
+   "arrived": []
+  },
+  {
+   "minute": 8,
+   "ns": "Red",
+   "ns_min": 4,
+   "ew": "Yellow",
+   "ew_min": 1,
+   "limit": 0,
+   "queue_before": 3,
+   "released": [],
+   "queue_after": [
+    "F8",
+    "F9",
+    "F10"
+   ],
+   "arrived": []
+  },
+  {
+   "minute": 9,
+   "ns": "Red",
+   "ns_min": 5,
+   "ew": "Red",
+   "ew_min": 1,
+   "limit": 0,
+   "queue_before": 3,
+   "released": [],
+   "queue_after": [
+    "F8",
+    "F9",
+    "F10"
+   ],
+   "arrived": []
+  },
+  {
+   "minute": 10,
+   "ns": "Green",
+   "ns_min": 1,
+   "ew": "Red",
+   "ew_min": 2,
+   "limit": 2,
+   "queue_before": 3,
+   "released": [
+    "F8",
+    "F9"
+   ],
+   "queue_after": [
+    "F10"
+   ],
+   "arrived": []
+  },
+  {
+   "minute": 11,
+   "ns": "Green",
+   "ns_min": 2,
+   "ew": "Red",
+   "ew_min": 3,
+   "limit": 2,
+   "queue_before": 1,
+   "released": [
+    "F10"
+   ],
+   "queue_after": [],
+   "arrived": [
+    "F8",
+    "F9"
+   ]
+  },
+  {
+   "minute": 12,
+   "ns": "Green",
+   "ns_min": 3,
+   "ew": "Red",
+   "ew_min": 4,
+   "limit": 2,
+   "queue_before": 0,
+   "released": [],
+   "queue_after": [],
+   "arrived": [
+    "F10"
+   ]
+  }
+ ],
+ "priority": {
+  "queue_after_adding": [
+   "Ambulance",
+   "Car"
+  ],
+  "light_at_minute_1": "Red",
+  "light_before": "Red",
+  "events": [
+   "Minute 1: Ambulance (priority) passed the red light at (1,0) East light"
+  ],
+  "queue_after_tick": [
+   "Car"
+  ],
+  "status": {
+   "Car": "waiting at (1,0) East light",
+   "Ambulance": "driving (1,0) -> (0,0)"
+  }
+ },
+ "priority_lifo": [
+  "A2",
+  "A1",
+  "Car"
+ ],
+ "dijkstra": {
+  "path": [
+   [
+    0,
+    0
+   ],
+   [
+    0,
+    1
+   ],
+   [
+    1,
+    1
+   ],
+   [
+    1,
+    0
+   ]
+  ],
+  "minutes": 3,
+  "steps": [
+   {
+    "pop": [
+     0,
+     [
+      0,
+      0
+     ]
+    ],
+    "stale": false,
+    "push": [
+     [
+      10,
+      [
+       1,
+       0
+      ]
+     ],
+     [
+      1,
+      [
+       0,
+       1
+      ]
+     ]
+    ],
+    "dist": {
+     "0,0": 0,
+     "1,0": 10,
+     "0,1": 1
+    },
+    "heap": [
+     [
+      1,
+      [
+       0,
+       1
+      ]
+     ],
+     [
+      10,
+      [
+       1,
+       0
+      ]
+     ]
+    ]
+   },
+   {
+    "pop": [
+     1,
+     [
+      0,
+      1
+     ]
+    ],
+    "stale": false,
+    "push": [
+     [
+      2,
+      [
+       1,
+       1
+      ]
+     ],
+     [
+      2,
+      [
+       0,
+       2
+      ]
+     ]
+    ],
+    "dist": {
+     "0,0": 0,
+     "1,0": 10,
+     "0,1": 1,
+     "1,1": 2,
+     "0,2": 2
+    },
+    "heap": [
+     [
+      2,
+      [
+       0,
+       2
+      ]
+     ],
+     [
+      2,
+      [
+       1,
+       1
+      ]
+     ],
+     [
+      10,
+      [
+       1,
+       0
+      ]
+     ]
+    ]
+   },
+   {
+    "pop": [
+     2,
+     [
+      0,
+      2
+     ]
+    ],
+    "stale": false,
+    "push": [
+     [
+      3,
+      [
+       1,
+       2
+      ]
+     ]
+    ],
+    "dist": {
+     "0,0": 0,
+     "1,0": 10,
+     "0,1": 1,
+     "1,1": 2,
+     "0,2": 2,
+     "1,2": 3
+    },
+    "heap": [
+     [
+      2,
+      [
+       1,
+       1
+      ]
+     ],
+     [
+      3,
+      [
+       1,
+       2
+      ]
+     ],
+     [
+      10,
+      [
+       1,
+       0
+      ]
+     ]
+    ]
+   },
+   {
+    "pop": [
+     2,
+     [
+      1,
+      1
+     ]
+    ],
+    "stale": false,
+    "push": [
+     [
+      3,
+      [
+       1,
+       0
+      ]
+     ],
+     [
+      3,
+      [
+       2,
+       1
+      ]
+     ]
+    ],
+    "dist": {
+     "0,0": 0,
+     "1,0": 3,
+     "0,1": 1,
+     "1,1": 2,
+     "0,2": 2,
+     "1,2": 3,
+     "2,1": 3
+    },
+    "heap": [
+     [
+      3,
+      [
+       1,
+       0
+      ]
+     ],
+     [
+      3,
+      [
+       1,
+       2
+      ]
+     ],
+     [
+      3,
+      [
+       2,
+       1
+      ]
+     ],
+     [
+      10,
+      [
+       1,
+       0
+      ]
+     ]
+    ]
+   },
+   {
+    "pop": [
+     3,
+     [
+      1,
+      0
+     ]
+    ],
+    "stale": false,
+    "push": [],
+    "dist": {
+     "0,0": 0,
+     "1,0": 3,
+     "0,1": 1,
+     "1,1": 2,
+     "0,2": 2,
+     "1,2": 3,
+     "2,1": 3
+    },
+    "heap": [
+     [
+      3,
+      [
+       1,
+       2
+      ]
+     ],
+     [
+      3,
+      [
+       2,
+       1
+      ]
+     ],
+     [
+      10,
+      [
+       1,
+       0
+      ]
+     ]
+    ]
+   }
+  ]
+ },
+ "dijkstra_check": 3,
+ "console_commands": "\n=== Manhattan Traffic Simulation ===\nCity of 3 x 3 crossroads, (0,0) is the top-left corner. One tick = one minute.\nAdvanced command mode. Type 'help' for the commands, 'menu' for the numbered menus, 'exit' to quit.\n> add-vehicle Car 1 0 0 0\nAdded regular vehicle Car: (1,0) -> (0,0)\n  Planned route: (1,0) -> (0,0)\n  Now waiting at (1,0) East light\n> add-vehicle Ambulance 1 0 0 0 priority\nAdded priority vehicle Ambulance: (1,0) -> (0,0)\n  Planned route: (1,0) -> (0,0)\n  Now waiting at (1,0) East light\n> tick\nMinute 1: Ambulance (priority) passed the red light at (1,0) East light\nNow at minute 1.\n> status\nMinute 1 | city 3 x 3 | vehicles: 2 on the way, 0 arrived\nLights: North/South Green, minute 1 of 3 | East/West Red, minute 2 of 5\n\n  [0] ----[1] ----[0] \n   |       |       |\n  [0] ----[0] ----[0] \n   |       |       |\n  [0] ----[0] ----[0] \n  (number = vehicles waiting at that crossroad, X = closed road)\n\nTraffic light queues:\n  (1,0) East light (Red) queue 1/50: Car\n\nStreets in use or closed:\n  (1,0) -> (0,0)  load 1/100, 1 min\n\nVehicles:\n  Car: waiting at (1,0) East light\n  Ambulance: driving (1,0) -> (0,0)\n> set-street 0 0 1 0 10\nStreet (0,0) <-> (1,0): travel time 10 min, capacity 100.\n  Car has a new route: (1,0) -> (1,1) -> (0,1) -> (0,0)\n> path 0 0 1 0\nShortest path from (0,0) to (1,0):\n  (0,0) -> (0,1) -> (1,1) -> (1,0)\nTotal travel time: 3 min (3 streets)\n> add-vehicle Bad 0 0 7 7\nError: (7,7) is outside the city. Use x 0-2 and y 0-2.\n> exit\nGoodbye!\n",
+ "console_menu": "\n=== Manhattan Traffic Simulation ===\nCity of 3 x 3 crossroads, (0,0) is the top-left corner. One tick = one minute.\n\nMinute 0 | city 3 x 3 | vehicles: 0 on the way, 0 arrived\n\nMAIN MENU\n   1. Run a ready-made demo\n   2. Start or configure a simulation (new city, streets, lights)\n   3. Add a vehicle (choose start and destination)\n   4. Close or reopen a road\n   5. Advance time (make the traffic move)\n   6. View the city and vehicle status\n   7. View routes and travel statistics\n   8. Help\n   9. Change language / تغيير اللغة\n  10. Advanced command mode (type commands)\n   0. Exit\nChoose a number: 3\n\nADD A VEHICLE\n(Leave an answer empty and press Enter to cancel.)\nCrossroads are written (x,y): x = column counted from the left, y = row counted from the top.\n  (0,0)  (1,0)  (2,0)\n  (0,1)  (1,1)  (2,1)\n  (0,2)  (1,2)  (2,2)\n\nStep 1 - Vehicle name (for example Car1): Car1\nStep 2 - Start crossroad:\n  Column x (0-2): 0\n  Row y (0-2): 0\nStep 3 - Destination crossroad:\n  Column x (0-2): 2\n  Row y (0-2): 1\nStep 4 - Is it a priority vehicle (ambulance, fire truck)? Priority vehicles may pass red lights.\n  1. Yes\n  2. No\nChoose a number: 2\n\nSummary:\n  Name:   Car1 (regular)\n  Trip:   (0,0) -> (2,1)\n  Planned route: (0,0) -> (0,1) -> (1,1) -> (2,1)\n  Driving time without waiting: 3 min\n  It will first wait at: the North light of (0,0)\nAdd this vehicle?\n  1. Yes\n  2. No\nChoose a number: 1\n\nAdded regular vehicle Car1: (0,0) -> (2,1)\n  Planned route: (0,0) -> (0,1) -> (1,1) -> (2,1)\n  Now waiting at (0,0) North light\nTip: choose 'Advance time' in the main menu to make it move.\n\nMinute 0 | city 3 x 3 | vehicles: 1 on the way, 0 arrived\n\nMAIN MENU\n   1. Run a ready-made demo\n   2. Start or configure a simulation (new city, streets, lights)\n   3. Add a vehicle (choose start and destination)\n   4. Close or reopen a road\n   5. Advance time (make the traffic move)\n   6. View the city and vehicle status\n   7. View routes and travel statistics\n   8. Help\n   9. Change language / تغيير اللغة\n  10. Advanced command mode (type commands)\n   0. Exit\nChoose a number: 0\nGoodbye!\n",
+ "console_arabic": "\n=== محاكاة حركة المرور في مدينة شبكية (مانهاتن) ===\nمدينة من 3 × 3 تقاطعات، والتقاطع (0,0) في الزاوية العلوية اليسرى. كل خطوة = دقيقة واحدة.\nوضع الأوامر المتقدم. اكتب 'help' لعرض الأوامر، و'menu' للعودة إلى القوائم المرقمة، و'exit' للخروج.\n> add-vehicle Car 1 0 0 0\nأُضيفت مركبة عادية باسم Car: (1,0) -> (0,0)\n  المسار المخطط: (1,0) -> (0,0)\n  الحالة الآن: تنتظر عند إشارة الشرق في (1,0)\n> tick\nالوقت الآن: الدقيقة 1.\n> exit\nمع السلامة!\n"
+}

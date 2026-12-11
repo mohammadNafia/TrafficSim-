@@ -151,9 +151,9 @@ def read_excerpt(rel: str, a: int, b: int, must: str):
     return [(n, lines[n - 1]) for n in range(a, b + 1)]
 
 
-def resolve(outputs):
+def resolve(outputs, source=None):
     blocks = []
-    for blk in G.B:
+    for blk in (G.B if source is None else source):
         if blk[0] == "code":
             _, rel, a, b, must = blk
             blocks.append(("code", rel, a, b, read_excerpt(rel, a, b, must)))
@@ -167,6 +167,8 @@ def resolve(outputs):
             if not (ROOT / blk[1]).exists():
                 raise SystemExit(f"missing image {blk[1]}")
             blocks.append(blk)
+        elif blk[0] == "cols":
+            blocks.append(("cols", resolve(outputs, blk[1]), resolve(outputs, blk[2])))
         else:
             blocks.append(blk)
     return blocks
@@ -194,71 +196,74 @@ def inline_html(text: str) -> str:
 
 
 CSS = r"""
-@page { size: A4; margin: 15mm 14mm 17mm 14mm; }
+@page { size: A4; margin: 13mm 13mm 15mm 13mm; }
 * { box-sizing: border-box; }
 html { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-body { font-family: "Segoe UI", Tahoma, Arial, sans-serif; font-size: 10.4pt; line-height: 1.62;
+body { font-family: "Segoe UI", Tahoma, Arial, sans-serif; font-size: 10pt; line-height: 1.5;
        color: #14181f; margin: 0; }
-p { margin: 0 0 7pt; }
+p { margin: 0 0 5pt; }
 code { font-family: Consolas, "Courier New", monospace; font-size: 0.88em; background: #eef1f6;
        border-radius: 3px; padding: 0 3px; unicode-bidi: isolate; direction: ltr; }
-h1 { break-before: page; font-size: 19pt; color: #0b3d91; margin: 0 0 4pt; line-height: 1.3;
-     border-bottom: 3px solid #0b3d91; padding-bottom: 5pt; }
-h1 .en, h2 .en { display: block; direction: ltr; text-align: left; font-size: 0.62em; color: #5a6476;
-     font-weight: 600; margin-top: 2pt; }
-h2 { font-size: 13.5pt; color: #0b3d91; margin: 14pt 0 6pt; break-after: avoid; }
-h3 { font-size: 11.5pt; color: #1d2633; margin: 14pt 0 5pt; padding: 4pt 8pt; background: #eef3fb;
-     border-right: 4px solid #2f6fdb; break-after: avoid; }
-ul, ol { margin: 0 0 8pt; padding-right: 20pt; padding-left: 0; }
-li { margin-bottom: 2.5pt; }
-.en-block { direction: ltr; text-align: left; font-size: 9.6pt; color: #33415a; }
-.en-block ul { padding-left: 18pt; padding-right: 0; }
-figure { margin: 8pt 0 10pt; }
+h1 { font-size: 16pt; color: #0b3d91; margin: 10pt 0 6pt; line-height: 1.3; break-after: avoid;
+     border-bottom: 2.5px solid #0b3d91; padding-bottom: 3pt; }
+h1 .en { display: block; direction: ltr; text-align: left; font-size: 0.6em; color: #5a6476; font-weight: 600;
+     margin-top: 1pt; }
+h2 .en { direction: ltr; font-size: 0.66em; color: #5a6476; font-weight: 600; margin-right: 8pt;
+     unicode-bidi: isolate; }
+h2 { font-size: 11.5pt; color: #0b3d91; margin: 9pt 0 4pt; break-after: avoid; }
+ul, ol { margin: 0 0 5pt; padding-right: 17pt; padding-left: 0; }
+li { margin-bottom: 1.5pt; }
+.en-block { direction: ltr; text-align: left; font-size: 8.8pt; color: #33415a; }
+figure { margin: 4pt 0 6pt; }
 figure.code, figure.pre { direction: ltr; text-align: left; break-inside: avoid; border: 1px solid #cfd6e2;
-     border-radius: 5px; overflow: hidden; background: #f7f8fb; }
-figure.code.long, figure.pre.long { break-inside: auto; }
-figure.code figcaption, figure.pre figcaption { font-family: "Segoe UI", Tahoma, Arial, sans-serif; font-size: 8.3pt;
-     background: #e3e8f1; color: #26344d; padding: 3pt 7pt; font-weight: 600; }
+     border-radius: 4px; overflow: hidden; background: #f7f8fb; }
+figure.code figcaption, figure.pre figcaption { font-family: "Segoe UI", Tahoma, Arial, sans-serif; font-size: 7.6pt;
+     background: #e3e8f1; color: #26344d; padding: 2pt 6pt; font-weight: 600; }
 table.src { border-collapse: collapse; width: 100%; table-layout: fixed; }
-table.src td { font-family: Consolas, "Courier New", monospace; font-size: 7.9pt; line-height: 1.38;
-     vertical-align: top; padding: 0 6pt; }
-table.src td.ln { width: 30pt; text-align: right; color: #8792a6; background: #eceff5; user-select: none;
+table.src td { font-family: Consolas, "Courier New", monospace; font-size: 7.6pt; line-height: 1.32;
+     vertical-align: top; padding: 0 5pt; }
+table.src td.ln { width: 24pt; text-align: right; color: #8792a6; background: #eceff5;
      border-right: 1px solid #d6dce7; }
 table.src td.tx { white-space: pre-wrap; word-break: break-all; overflow-wrap: anywhere; }
-pre.out { margin: 0; padding: 5pt 8pt; font-family: Consolas, "Courier New", monospace; font-size: 7.9pt;
-     line-height: 1.38; white-space: pre-wrap; word-break: break-all; overflow-wrap: anywhere; }
+pre.out { margin: 0; padding: 4pt 7pt; font-family: Consolas, "Courier New", monospace; font-size: 7.6pt;
+     line-height: 1.32; white-space: pre-wrap; word-break: break-all; overflow-wrap: anywhere; }
 figure.img { text-align: center; break-inside: avoid; }
 figure.img img { max-width: 100%; border: 1px solid #e1e5ec; border-radius: 4px; }
-figure.img figcaption { font-size: 8.6pt; color: #4a5568; margin-top: 3pt; }
+figure.img figcaption { font-size: 7.8pt; color: #4a5568; margin-top: 2pt; }
 figure.img figcaption .en { direction: ltr; display: block; }
-table.grid { width: 100%; border-collapse: collapse; margin: 4pt 0 10pt; font-size: 9pt; break-inside: auto; }
-table.grid th { background: #0b3d91; color: #fff; font-weight: 600; padding: 4pt 5pt; border: 1px solid #0b3d91; }
-table.grid td { border: 1px solid #cdd5e1; padding: 3.5pt 5pt; vertical-align: top; }
+table.grid { width: 100%; border-collapse: collapse; margin: 3pt 0 7pt; font-size: 8.8pt; line-height: 1.4; break-inside: auto; }
+table.grid th { background: #0b3d91; color: #fff; font-weight: 600; padding: 3pt 4pt; border: 1px solid #0b3d91; }
+table.grid td { border: 1px solid #cdd5e1; padding: 2.5pt 4pt; vertical-align: top; }
 table.grid tr:nth-child(even) td { background: #f5f7fb; }
 table.grid tr { break-inside: avoid; }
-.box { border-radius: 6px; padding: 7pt 10pt; margin: 8pt 0 10pt; break-inside: avoid; }
+.box { border-radius: 5px; padding: 5pt 9pt; margin: 5pt 0 7pt; break-inside: avoid; }
 .tip { background: #eaf6ee; border-right: 4px solid #1f9d55; }
 .warn { background: #fdf1e7; border-right: 4px solid #dd6b20; }
 .say { background: #f1f0fb; border-right: 4px solid #6b46c1; }
-.say .label, .qa .label { font-size: 8pt; font-weight: 700; color: #6b46c1; letter-spacing: .3px; }
-.say .en-block { border-top: 1px dashed #b9b2e3; margin-top: 6pt; padding-top: 5pt; }
-.ask { background: #eef4ff; border-right: 4px solid #2f6fdb; }
-.mistakes { background: #fff3f3; border-right: 4px solid #c53030; }
-.ask .label { color: #2f6fdb; } .mistakes .label { color: #c53030; }
-.ask ul, .mistakes ul { margin: 2pt 0 0; }
-.qa { border: 1px solid #d9dfeb; border-radius: 6px; padding: 6pt 10pt 6pt; margin: 0 0 7pt; break-inside: avoid; }
-.qa .q { font-weight: 700; color: #0b3d91; margin-bottom: 2pt; }
-.qa .num { display: inline-block; min-width: 26pt; background: #0b3d91; color: #fff; border-radius: 10px;
-     text-align: center; font-size: 8.4pt; padding: 0 5pt; margin-left: 5pt; }
-.qa .a { margin-bottom: 4pt; }
-.qa .en-block { border-top: 1px dashed #cfd6e2; padding-top: 3pt; }
+.say p { margin: 0; }
+.say .label { font-size: 7.6pt; font-weight: 700; color: #6b46c1; }
+.say .en-block { border-top: 1px dashed #b9b2e3; margin-top: 4pt; padding-top: 3pt; }
+.qa { border: 1px solid #d9dfeb; border-radius: 5px; padding: 4pt 8pt; margin: 0 0 5pt; break-inside: avoid; }
+.qa .q { font-weight: 700; color: #0b3d91; margin-bottom: 1pt; }
+.qa .num { display: inline-block; min-width: 24pt; background: #0b3d91; color: #fff; border-radius: 9px;
+     text-align: center; font-size: 8pt; padding: 0 4pt; margin-left: 5pt; }
+.qa .a { margin-bottom: 2pt; }
+.qa .en-block { border-top: 1px dashed #cfd6e2; padding-top: 2pt; }
 .qa .en-block b { color: #0b3d91; }
+.cols { display: flex; gap: 10pt; align-items: flex-start; margin: 2pt 0 4pt; }
+.cols > div { flex: 1 1 0; min-width: 0; }
+.cols > div.narrow { flex: 0 0 auto; }
+.toc { list-style: none; padding: 6pt 10pt; margin: 0 0 6pt; background: #f5f7fb; border-radius: 5px;
+       columns: 2; column-gap: 18pt; font-size: 9pt; }
+.toc li { margin-bottom: 2pt; break-inside: avoid; }
+.toc .en { display: block; direction: ltr; text-align: right; color: #5a6476; font-size: 7.8pt; }
 /* cover */
-.cover { height: 262mm; display: flex; flex-direction: column; justify-content: space-between; text-align: center; }
+.cover { height: 265mm; display: flex; flex-direction: column; justify-content: space-between; text-align: center;
+         break-after: page; }
 .cover .top { margin-top: 6mm; color: #33415a; font-size: 11pt; }
 .cover .top .en { direction: ltr; font-size: 9.6pt; color: #5a6476; }
-.cover h0 { display: block; font-size: 27pt; color: #0b3d91; font-weight: 800; line-height: 1.25; margin: 0; }
-.cover .sub { font-size: 15pt; color: #26344d; direction: ltr; font-weight: 600; margin-top: 4pt; }
+.cover h0 { display: block; font-size: 25pt; color: #0b3d91; font-weight: 800; line-height: 1.3; margin: 0; }
+.cover .sub { font-size: 14pt; color: #26344d; direction: ltr; font-weight: 600; margin-top: 4pt; }
 .cover .proj { margin-top: 10pt; font-size: 12pt; }
 .cover .proj .en { direction: ltr; color: #5a6476; font-size: 10pt; }
 .cover table { margin: 0 auto; border-collapse: collapse; font-size: 10.5pt; min-width: 120mm; }
@@ -267,14 +272,71 @@ table.grid tr { break-inside: avoid; }
 .cover .blank td.v { color: #8792a6; letter-spacing: 1px; }
 .cover .note { font-size: 9pt; color: #8a5a00; background: #fff7e6; border-radius: 6px; padding: 5pt; }
 .keep { break-inside: avoid; }
-.toc { columns: 1; }
-.toc { list-style: none; padding: 0; } .toc li { margin-bottom: 6pt; font-size: 11pt; border-bottom: 1px dotted #cdd5e1; padding-bottom: 3pt; }
-.toc .en { display: block; text-align: left; color: #5a6476; font-size: 8.8pt; }
 """
 
 
 def h_ar_en(ar, en):
     return f'{inline_html(ar)}<span class="en">{inline_html(en)}</span>'
+
+
+def render_block(blk, blocks, counter) -> str:
+    kind = blk[0]
+    if kind == "h1":
+        return f"<h1>{h_ar_en(blk[1], blk[2])}</h1>"
+    if kind == "h2":
+        return f"<h2>{h_ar_en(blk[1], blk[2])}</h2>"
+    if kind == "p":
+        return f"<p>{inline_html(blk[1])}</p>"
+    if kind == "en":
+        return f'<p class="en-block" dir="ltr">{inline_html(blk[1])}</p>'
+    if kind in ("ul", "ol"):
+        items = "".join(f"<li>{inline_html(i)}</li>" for i in blk[1])
+        return f"<{kind}>{items}</{kind}>"
+    if kind == "code":
+        _, rel, a, b, lines = blk
+        rows = "".join(f'<tr><td class="ln">{n}</td><td class="tx">{html.escape(t) or "&#8203;"}</td></tr>'
+                       for n, t in lines)
+        return (f'<figure class="code" dir="ltr"><figcaption>{html.escape(rel)} — lines {a}–{b} (verbatim)</figcaption>'
+                f'<table class="src">{rows}</table></figure>')
+    if kind == "pre":
+        return (f'<figure class="pre" dir="ltr"><figcaption>{html.escape(blk[2])}</figcaption>'
+                f'<pre class="out">{html.escape(blk[1])}</pre></figure>')
+    if kind == "img":
+        _, rel, cap_ar, cap_en, width = blk
+        src = os.path.relpath(ROOT / rel, HERE).replace("\\", "/")
+        return (f'<figure class="img"><img src="{html.escape(src)}" style="width:{width}cm">'
+                f'<figcaption>{inline_html(cap_ar)}<span class="en">{html.escape(cap_en)}</span></figcaption></figure>')
+    if kind == "table":
+        _, headers, rows, direction = blk
+        d = "rtl" if direction == "rtl" else "ltr"
+        head = "".join(f"<th>{inline_html(h)}</th>" for h in headers)
+        body = "".join("<tr>" + "".join(f"<td>{inline_html(str(cell))}</td>" for cell in row) + "</tr>" for row in rows)
+        return f'<table class="grid" dir="{d}"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>'
+    if kind in ("tip", "warn"):
+        return f'<div class="box {kind}">{inline_html(blk[1])}</div>'
+    if kind == "say":
+        return (f'<div class="box say"><div class="label">قُل هذا — Say this</div><p>{inline_html(blk[1])}</p>'
+                f'<div class="en-block" dir="ltr">{inline_html(blk[2])}</div></div>')
+    if kind == "qa":
+        counter[0] += 1
+        n = counter[0]
+        _, q_ar, a_ar, q_en, a_en = blk
+        return (f'<div class="qa"><div class="q"><span class="num">س{n}</span>{inline_html(q_ar)}</div>'
+                f'<div class="a">{inline_html(a_ar)}</div>'
+                f'<div class="en-block" dir="ltr"><b>Q{n}.</b> {inline_html(q_en)} <b>A:</b> {inline_html(a_en)}</div></div>')
+    if kind == "cols":
+        def col(sub):
+            narrow = len(sub) == 1 and sub[0][0] == "img"
+            inner = "".join(render_block(x, blocks, counter) for x in sub)
+            return f'<div class="narrow">{inner}</div>' if narrow else f"<div>{inner}</div>"
+        return f'<div class="cols">{col(blk[1])}{col(blk[2])}</div>'
+    if kind == "toc":
+        items = "".join(f'<li>{inline_html(b[1])}<span class="en">{inline_html(b[2])}</span></li>'
+                        for b in blocks if b[0] == "h1")
+        return f'<ul class="toc">{items}</ul>'
+    if kind == "pagebreak":
+        return '<div style="break-after:page"></div>'
+    raise SystemExit(f"unknown block {kind}")
 
 
 def render_html(blocks) -> str:
@@ -283,7 +345,6 @@ def render_html(blocks) -> str:
     w('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="utf-8">')
     w(f"<title>{html.escape(G.TITLE_EN)}</title><style>{CSS}</style></head><body>")
     c = G.COVER
-    # cover
     w('<section class="cover">')
     w(f'<div class="top">{html.escape(c["uni_ar"])}<br>{html.escape(c["dept_ar"])}'
       f'<div class="en">{html.escape(c["uni_en"])}<br>{html.escape(c["dept_en"])}</div></div>')
@@ -301,94 +362,21 @@ def render_html(blocks) -> str:
     w("</table></div>")
     w(f'<div class="note">{html.escape(c["note_ar"])} — <span dir="ltr">{html.escape(c["note_en"])}</span></div>')
     w("</section>")
-    # table of contents
-    w('<h1 style="break-before:page">المحتويات<span class="en">Contents</span></h1><ul class="toc">')
-    for blk in blocks:
-        if blk[0] == "h1":
-            w(f'<li>{inline_html(blk[1])}<br><span class="en" dir="ltr">{inline_html(blk[2])}</span></li>')
-    w("</ul>")
-    w('<div class="box tip">الإجابات المرقّمة في الفصل ١٠ مكتوبة بالعربي أولًا، وتحتها نسخة إنكليزية قصيرة (EN). '
-      'مقاطع الكود دائمًا من اليسار لليمين مع أرقام الأسطر الحقيقية.</div>')
 
-    qn = 0
-    held = None  # an h2/h3 waiting to be kept together with the block after it
-    for blk in blocks:
-        kind = blk[0]
-        if held is not None and kind not in ("h1", "h2", "h3"):
-            long_block = (kind == "code" and len(blk[4]) > 30) or (kind == "pre" and blk[1].count("\n") > 30)
-            if not long_block:
-                w('<div class="keep">' + held)
-                held = "</div>"
-            else:
-                w(held)
-                held = None
-        elif held is not None:
-            w(held)
-            held = None
-        if kind == "h1":
-            w(f"<h1>{h_ar_en(blk[1], blk[2])}</h1>")
-        elif kind == "h2":
-            held = f"<h2>{h_ar_en(blk[1], blk[2])}</h2>"
-            continue
-        elif kind == "h3":
-            held = f"<h3>{inline_html(blk[1])}</h3>"
-            continue
-        elif kind == "p":
-            w(f"<p>{inline_html(blk[1])}</p>")
-        elif kind == "en":
-            w(f'<p class="en-block" dir="ltr">{inline_html(blk[1])}</p>')
-        elif kind in ("ul", "ol"):
-            items = "".join(f"<li>{inline_html(i)}</li>" for i in blk[1])
-            w(f"<{kind}>{items}</{kind}>")
-        elif kind == "ul_en":
-            items = "".join(f"<li>{inline_html(i)}</li>" for i in blk[1])
-            w(f'<div class="en-block" dir="ltr"><ul>{items}</ul></div>')
-        elif kind in ("ask", "mistakes"):
-            label = "ماذا قد يسأل الممتحن؟ — What the examiner may ask" if kind == "ask" else "أخطاء شائعة — Common mistakes"
-            items = "".join(f"<li>{inline_html(i)}</li>" for i in blk[1])
-            w(f'<div class="box {kind}"><div class="label">{label}</div><ul>{items}</ul></div>')
-        elif kind == "code":
-            _, rel, a, b, lines = blk
-            cls = "code long" if len(lines) > 34 else "code"
-            rows = "".join(f'<tr><td class="ln">{n}</td><td class="tx">{html.escape(t) or "&#8203;"}</td></tr>'
-                           for n, t in lines)
-            w(f'<figure class="{cls}" dir="ltr"><figcaption>{html.escape(rel)} — lines {a}–{b} (verbatim)</figcaption>'
-              f'<table class="src">{rows}</table></figure>')
-        elif kind == "pre":
-            cls = "pre long" if blk[1].count("\n") > 34 else "pre"
-            w(f'<figure class="{cls}" dir="ltr"><figcaption>{html.escape(blk[2])}</figcaption>'
-              f'<pre class="out">{html.escape(blk[1])}</pre></figure>')
-        elif kind == "img":
-            _, rel, cap_ar, cap_en, width = blk
-            src = os.path.relpath(ROOT / rel, HERE).replace("\\", "/")
-            w(f'<figure class="img"><img src="{html.escape(src)}" style="width:{width}cm">'
-              f'<figcaption>{html.escape(cap_ar)}<span class="en">{html.escape(cap_en)}</span></figcaption></figure>')
-        elif kind == "table":
-            _, headers, rows, direction = blk
-            d = "rtl" if direction == "rtl" else "ltr"
-            head = "".join(f"<th>{inline_html(h)}</th>" for h in headers)
-            body = "".join("<tr>" + "".join(f"<td>{inline_html(str(cell))}</td>" for cell in row) + "</tr>" for row in rows)
-            w(f'<table class="grid" dir="{d}"><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>')
-        elif kind in ("tip", "warn"):
-            w(f'<div class="box {kind}">{inline_html(blk[1])}</div>')
-        elif kind == "say":
-            w(f'<div class="box say"><div class="label">قُل هذا — Say this</div><p>{inline_html(blk[1])}</p>'
-              f'<div class="en-block" dir="ltr">{inline_html(blk[2])}</div></div>')
-        elif kind == "qa":
-            qn += 1
-            _, q_ar, a_ar, q_en, a_en = blk
-            w(f'<div class="qa"><div class="q"><span class="num">س{qn}</span>{inline_html(q_ar)}</div>'
-              f'<div class="a">{inline_html(a_ar)}</div>'
-              f'<div class="en-block" dir="ltr"><b>Q{qn}.</b> {inline_html(q_en)}<br><b>A:</b> {inline_html(a_en)}</div></div>')
-        elif kind == "pagebreak":
-            w('<div style="break-after:page"></div>')
-        else:
-            raise SystemExit(f"unknown block {kind}")
-        if held == "</div>":
-            w(held)
-            held = None
-    if held:
-        w(held)
+    counter = [0]
+    i = 0
+    while i < len(blocks):
+        blk = blocks[i]
+        # keep a heading together with the block that follows it
+        if blk[0] in ("h1", "h2") and i + 1 < len(blocks) and blocks[i + 1][0] not in ("h1", "h2", "pagebreak"):
+            nxt = blocks[i + 1]
+            big = nxt[0] == "table" and len(nxt[2]) > 6
+            if not big:
+                w('<div class="keep">' + render_block(blk, blocks, counter) + render_block(nxt, blocks, counter) + "</div>")
+                i += 2
+                continue
+        w(render_block(blk, blocks, counter))
+        i += 1
     w("</body></html>")
     return "\n".join(out)
 
@@ -414,7 +402,7 @@ def print_pdf():
         width = pymupdf.get_text_length(label, fontname="helv", fontsize=8.5)
         page.insert_text(((rect.width - width) / 2, rect.height - 22), label, fontname="helv",
                          fontsize=8.5, color=(0.45, 0.5, 0.58))
-        page.insert_text((40, rect.height - 22), "TrafficSim — Team Defence Guide", fontname="helv",
+        page.insert_text((40, rect.height - 22), "TrafficSim — Team Defence Guide (short)", fontname="helv",
                          fontsize=7.5, color=(0.6, 0.64, 0.7))
     tmp = OUT_PDF.with_suffix(".tmp.pdf")
     doc.save(tmp, garbage=3, deflate=True)
@@ -666,19 +654,27 @@ def build_docx(blocks):
     p = para(c["note_en"], False, size=9, color=RGBColor(0x8A, 0x5A, 0x00))
     p.alignment = WD_ALIGN_PARAGRAPH.CENTER
 
-    # ---- contents
-    heading("المحتويات", 1, page_break=True, en="Contents")
-    for blk in blocks:
-        if blk[0] == "h1":
-            para(blk[1], True, size=11)
-            p = para(blk[2], False, size=9, color=GREY)
-            p.paragraph_format.space_after = Pt(6)
-
     qn_count = 0
+    flat = []
     for blk in blocks:
+        if blk[0] == "cols":
+            flat.extend(blk[1])
+            flat.extend(blk[2])
+        else:
+            flat.append(blk)
+    first_h1 = True
+    for blk in flat:
         kind = blk[0]
-        if kind == "h1":
-            heading(blk[1], 1, page_break=True, en=blk[2])
+        if kind == "toc":
+            heading("المحتويات", 2, page_break=True, en="Contents")
+            for b in blocks:
+                if b[0] == "h1":
+                    p = para(f"{b[1]}  —  ", True, size=10)
+                    add_rich(p, b[2], False, size=9, color=GREY)
+                    p.paragraph_format.space_after = Pt(1)
+        elif kind == "h1":
+            heading(blk[1], 1, en=blk[2])
+            first_h1 = False
         elif kind == "h2":
             heading(blk[1], 2, en=blk[2])
         elif kind == "h3":
@@ -734,7 +730,7 @@ def build_docx(blocks):
             doc.add_paragraph().paragraph_format.space_after = Pt(0)
         elif kind == "img":
             _, rel, cap_ar, cap_en, width = blk
-            doc.add_picture(str(ROOT / rel), width=Cm(min(width, 17.0)))
+            doc.add_picture(str(ROOT / rel), width=Cm(min(width, 15.0)))
             doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
             p = para(cap_ar, True, style="Caption Text"); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
             p = para(cap_en, False, style="Caption Text"); p.alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -799,7 +795,10 @@ def main():
     OUT_LOG.write_text("\n\n".join(f"{k}\n{'-' * len(k)}\n{v}" for k, v in outputs.items()) + "\n", encoding="utf-8")
     blocks = resolve(outputs)
     n_qa = sum(1 for b in blocks if b[0] == "qa")
-    assert n_qa >= 60, n_qa
+    for b in blocks:
+        if b[0] == "cols":
+            n_qa += sum(1 for x in b[1] + b[2] if x[0] == "qa")
+    assert 30 <= n_qa <= 36, n_qa
     OUT_HTML.write_text(render_html(blocks), encoding="utf-8")
     print_pdf()
     n_docx_qa = build_docx(blocks)
