@@ -1,0 +1,108 @@
+# TrafficSim manual test script
+# ------------------------------------------------------------------
+# Feed this file straight into the program (lines starting with # are ignored):
+#
+#     python main.py --lang en --commands < data/test-cases.txt
+#
+# --commands starts the advanced command mode (the numbered menus are skipped) and
+# --lang skips the language question. Use --lang ar to see the same run in Arabic.
+#
+# The default city is 3 x 3:
+#
+#   (0,0) -- (1,0) -- (2,0)        x grows to the East (right)
+#     |        |        |          y grows to the South (down)
+#   (0,1) -- (1,1) -- (2,1)
+#     |        |        |
+#   (0,2) -- (1,2) -- (2,2)
+#
+# Every crossroad has FOUR lights (North, East, South, West). The light on a side
+# holds the vehicles that arrive from that side. Lights alternate per axis:
+#
+#   minute:      1  2  3  4  5  6  7  8  9 | 10 ...
+#   North/South: G  G  G  Y  R  R  R  R  R |  G      (Green 3, Yellow 1, Red 5)
+#   East/West:   R  R  R  R  G  G  G  Y  R |  R
+#
+# Defaults: flow 2 vehicles/min, light queue capacity 50, street capacity 100,
+# travel time 1 min.
+
+# === 1. Flow and priority (both start at minute 0) ===================
+# F1-F10 drive South, so they wait at the NORTH light of (0,0) (green at minute 1).
+add-vehicle F1 0 0 0 1
+add-vehicle F2 0 0 0 1
+add-vehicle F3 0 0 0 1
+add-vehicle F4 0 0 0 1
+add-vehicle F5 0 0 0 1
+add-vehicle F6 0 0 0 1
+add-vehicle F7 0 0 0 1
+add-vehicle F8 0 0 0 1
+add-vehicle F9 0 0 0 1
+add-vehicle F10 0 0 0 1
+# Car and Ambulance drive West from (1,0), so they wait at the EAST light of (1,0),
+# which is red until minute 5. The ambulance jumps to the front of that queue.
+add-vehicle Car 1 0 0 0
+add-vehicle Ambulance 1 0 0 0 priority
+tick
+# Expected: "Ambulance (priority) passed the red light at (1,0) East light";
+# Car keeps waiting.
+
+# === 2. Green 3 min + yellow 1 min with flow 2 = 7 vehicles ===========
+tick 3
+status
+# Expected: minute 4, North/South Yellow; F8, F9, F10 still wait in the North
+# queue of (0,0) (green minutes released 2 each, yellow 2 // 2 = 1).
+# Car still waits in the East queue of (1,0) (East/West red).
+run
+# Expected: Car leaves at minute 5 (East/West green), F8-F10 at minute 10
+# (North/South green again); then the final statistics are printed.
+
+# === 3. Shortest path (Dijkstra, every street takes 1 minute) =========
+path 0 0 1 0
+# Expected: (0,0) -> (1,0), total 1 min
+path 0 0 2 2
+# Expected: a 4-street route, total 4 min (Manhattan distance)
+path 1 1 1 1
+# Expected: already at the destination, total 0 min
+
+# === 4. Travel time is the path weight ================================
+set-street 0 0 1 0 10
+path 0 0 1 0
+# Expected: avoids the slow street: (0,0) -> (0,1) -> (1,1) -> (1,0), total 3 min
+set-street 0 0 1 0 1
+
+# === 5. Roadworks =====================================================
+add-vehicle Detour 0 0 2 0
+roadworks 1 0 2 0 on
+# Expected: "Detour has a new route" that avoids (1,0) <-> (2,0)
+roadworks 0 0 1 0 on
+roadworks 0 0 0 1 on
+# Expected: "Detour has no open route from (0,0); it will wait there."
+path 0 0 2 2
+# Expected: "No open route" - both streets out of (0,0) are closed
+tick 3
+status
+# Expected: the map shows X on the closed roads; Detour has "no open route"
+roadworks 0 0 0 1 off
+# Expected: "Detour has a new route" through (0,1)
+roadworks 0 0 1 0 off
+roadworks 1 0 2 0 off
+run
+
+# === 6. Capacity ======================================================
+# Q1 and Q2 drive North from (2,2), so they use the SOUTH light (capacity 1 here).
+set-light 2 2 south 2 1
+add-vehicle Q1 2 2 2 0
+add-vehicle Q2 2 2 2 0
+# Expected: error - the South light queue at (2,2) is full
+add-vehicle Q3 2 2 0 2
+# Expected: OK - Q3 drives West and waits at the EAST light, a different queue
+
+# === 7. Input errors (all give a friendly message) ====================
+add-vehicle Bad 0 0 7 7
+tick zero
+roadworks 0 0 2 2 on
+set-light 1 1 up 2
+add-vehicle Q1 0 0 1 1
+fly-away
+
+run
+exit

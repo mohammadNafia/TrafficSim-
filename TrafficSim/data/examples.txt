@@ -1,0 +1,294 @@
+=============================================================================
+TRAFFIC SIMULATION (PYTHON) - EXAMPLE USAGE & TEST CASES
+=============================================================================
+
+This file shows example commands with the output the program really prints.
+Use it to check the simulation rules and the shortest-path (Dijkstra) results.
+
+=============================================================================
+RUNNING
+=============================================================================
+
+Requirements: Python 3.10 or newer. No extra packages are needed.
+
+  cd TrafficSim
+  python main.py            # choose 1 = Arabic or 2 = English, then the menus
+  python main.py 5 5        # the same with a 5 x 5 city
+  python main.py --lang ar  # skip the language question (en = English)
+
+The numbered menus ask one question at a time. Leave an answer empty to
+cancel. The examples below use the advanced command mode (main menu 10, or
+--commands), because commands are shorter to write down.
+
+Run a whole script of commands:
+
+  python main.py --lang en --commands < data/test-cases.txt
+  python main.py --lang en --commands < data/demo-directions.txt
+
+Run the automated tests:
+
+  python -m unittest -v
+
+(On some systems the command is "python3" instead of "python".)
+
+=============================================================================
+MAIN MENU (beginners)
+=============================================================================
+
+   1. Run a ready-made demo
+   2. Start or configure a simulation (new city, streets, lights)
+   3. Add a vehicle (choose start and destination)
+   4. Close or reopen a road
+   5. Advance time (make the traffic move)
+   6. View the city and vehicle status
+   7. View routes and travel statistics
+   8. Help
+   9. Change language / تغيير اللغة
+  10. Advanced command mode (type commands)
+   0. Exit
+
+=============================================================================
+COMMANDS (advanced command mode)
+=============================================================================
+
+  add-vehicle <name> <sx> <sy> <dx> <dy> [priority]
+  tick [n]                                  advance n minutes (default 1)
+  run [max_minutes]                         tick until every vehicle has arrived
+  status                                    lights, map, queues, streets, vehicles
+  roadworks <x1> <y1> <x2> <y2> on|off      close / reopen a road
+  set-street <x1> <y1> <x2> <y2> <minutes> [capacity]
+  set-light <x> <y> <side> <flow> [queue_capacity]    side = north/east/south/west
+  path <x1> <y1> <x2> <y2>                  shortest route with Dijkstra
+  stats                                     route and travel time per vehicle
+  help
+  menu                                      go to the numbered menus
+  exit
+
+Coordinates: (0,0) is the top-left corner, x grows East, y grows South.
+
+=============================================================================
+THE TRAFFIC MODEL IN ONE PICTURE
+=============================================================================
+
+Every crossroad has four lights. The light on a side holds vehicles that
+ARRIVE from that side:
+
+                 North light
+                 (from north)
+                      |
+   West light  ---- (x,y) ----  East light
+   (from west)        |         (from east)
+                 South light
+                 (from south)
+
+A vehicle driving East waits at the West light; driving South -> North light.
+
+North + South lights show the same colour, East + West too:
+
+  minute:       1  2  3  4  5  6  7  8  9 | 10 ...
+  North/South:  G  G  G  Y  R  R  R  R  R |  G       (Green 3, Yellow 1, Red 5)
+  East/West:    R  R  R  R  G  G  G  Y  R |  R
+
+=============================================================================
+DEMO: FOUR DIRECTIONS (--commands < data/demo-directions.txt, or menu 1 -> 1)
+=============================================================================
+
+> add-vehicle ToSouth 1 1 1 2
+  Now waiting at (1,1) North light
+> add-vehicle ToNorth 1 1 1 0
+  Now waiting at (1,1) South light
+> add-vehicle ToEast 1 1 2 1
+  Now waiting at (1,1) West light
+> add-vehicle ToWest 1 1 0 1
+  Now waiting at (1,1) East light
+> tick
+> status
+Minute 1 | city 3 x 3 | vehicles: 4 on the way, 0 arrived
+Lights: North/South Green, minute 1 of 3 | East/West Red, minute 2 of 5
+Traffic light queues:
+  (1,1) East light (Red) queue 1/50: ToWest
+  (1,1) West light (Red) queue 1/50: ToEast
+  ToSouth: driving (1,1) -> (1,2)
+  ToNorth: driving (1,1) -> (1,0)
+...
+> tick 3
+> tick
+> status
+Minute 5 | city 3 x 3 | vehicles: 2 on the way, 2 arrived
+Lights: North/South Red, minute 1 of 5 | East/West Green, minute 1 of 3
+  ToEast: driving (1,1) -> (2,1)
+  ToWest: driving (1,1) -> (0,1)
+> run
+Minute 6: ToEast arrived at (2,1) after 6 min
+Minute 6: ToWest arrived at (0,1) after 6 min
+...
+  ToSouth (regular, arrived) - 2 min (1 driving, 1 waiting)
+  ToEast (regular, arrived) - 6 min (1 driving, 5 waiting)
+
+(Lines shortened with "..." - run the script to see everything.)
+
+=============================================================================
+SAMPLE SESSION (3 x 3 city)
+=============================================================================
+
+> add-vehicle Car1 0 0 2 2
+Added regular vehicle Car1: (0,0) -> (2,2)
+  Planned route: (0,0) -> (0,1) -> (0,2) -> (1,2) -> (2,2)
+  Now waiting at (0,0) North light
+> add-vehicle Ambulance 2 0 0 2 priority
+Added priority vehicle Ambulance: (2,0) -> (0,2)
+  Planned route: (2,0) -> (1,0) -> (0,0) -> (0,1) -> (0,2)
+  Now waiting at (2,0) East light
+> tick
+Minute 1: Ambulance (priority) passed the red light at (2,0) East light
+Now at minute 1.
+> roadworks 0 1 0 2 on
+Roadworks started: (0,1) <-> (0,2) is closed in both directions.
+  Car1 has a new route: (0,1) -> (1,1) -> (1,2) -> (2,2)
+  Ambulance has a new route: (1,0) -> (1,1) -> (1,2) -> (0,2)
+> run
+Minute 2: Ambulance (priority) passed the red light at (1,0) East light
+Minute 5: Ambulance arrived at (0,2) after 5 min
+Minute 11: Car1 arrived at (2,2) after 11 min
+All vehicles have arrived. Now at minute 11.
+
+Vehicle statistics at minute 11:
+  Car1 (regular, arrived) - 11 min (4 driving, 7 waiting)
+    route: (0,0) -> (0,1) -> (1,1) -> (1,2) -> (2,2)
+  Ambulance (priority, arrived) - 5 min (4 driving, 1 waiting)
+    route: (2,0) -> (1,0) -> (1,1) -> (1,2) -> (0,2)
+Total: 2 vehicle(s), 2 arrived.
+Average travel time of arrived vehicles: 8.0 min
+
+Notice: Car1 was already driving (0,0) -> (0,1) when the road closed, so its new
+route starts at (0,1), the end of its current street.
+
+=============================================================================
+TEST CASES - SIMULATION RULES
+=============================================================================
+
+Test 1: Green + Yellow flow (acceptance check)
+----------------------------------------------
+Fresh 3 x 3 city, flow = 2. F1..F10 drive South -> North light of (0,0).
+  add-vehicle F1 0 0 0 1     ... up to F10
+  tick 4
+  status
+Expected: 7 vehicles have left: 2 + 2 + 2 in the three green minutes and
+2 // 2 = 1 in the yellow minute:
+  Lights: North/South Yellow, minute 1 of 1 | East/West Red, minute 5 of 5
+  (0,0) North light (Yellow) queue 3/50: F8, F9, F10
+
+Test 2: Red releases no regular vehicles
+----------------------------------------
+Continue Test 1 with "tick 5": North/South is red for 5 minutes, F8-F10 stay.
+At minute 10 (green again) F8 and F9 leave.
+
+Test 3: Priority vehicle at a red light
+---------------------------------------
+Fresh city. Driving West from (1,0) -> East light (East/West red in minute 1).
+  add-vehicle Car 1 0 0 0
+  add-vehicle Ambulance 1 0 0 0 priority
+  tick
+Expected:
+  Minute 1: Ambulance (priority) passed the red light at (1,0) East light
+  Car still waits in the East queue of (1,0) until minute 5.
+
+Test 4: Priority vehicles still obey capacity
+---------------------------------------------
+  set-street 1 0 0 0 1 1          (capacity 1)
+  add-vehicle A1 1 0 0 0 priority
+  add-vehicle A2 1 0 0 0 priority
+  tick
+Expected:
+  Minute 1: A2 (priority) passed the red light at (1,0) East light
+Only one ambulance fits on the street; A1 waits. (A2 is first because each new
+priority vehicle jumps to the very front of the queue.)
+
+Test 5: Queue capacity is per light
+-----------------------------------
+  set-light 2 2 south 2 1         (South light of (2,2): queue capacity 1)
+  add-vehicle Q1 2 2 2 0          drives North -> South light: OK
+  add-vehicle Q2 2 2 2 0
+Error: The South light queue at (2,2) is full. Advance the simulation and try again.
+  add-vehicle Q3 2 2 0 2          drives West -> East light: OK (other queue)
+
+Test 6: Roadworks recompute routes
+----------------------------------
+  add-vehicle Car 0 0 1 0
+  roadworks 0 0 1 0 on
+Expected:
+  Car has a new route: (0,0) -> (0,1) -> (1,1) -> (1,0)
+Car stays in the West queue it joined, so it leaves at the East/West green
+(minute 5) and then follows its detour: route (0,0) -> (0,1) -> (1,1) -> (1,0).
+
+Test 7: Roadworks with no route at all
+--------------------------------------
+  add-vehicle Detour 0 0 2 0
+  roadworks 0 0 1 0 on
+  roadworks 0 0 0 1 on
+Expected:
+  Detour has no open route from (0,0); it will wait there.
+After "roadworks 0 0 0 1 off":
+  Detour has a new route: (0,0) -> (0,1) -> (1,1) -> (2,1) -> (2,0)
+
+=============================================================================
+TEST CASES - SHORTEST PATH (Dijkstra, all streets 1 minute)
+=============================================================================
+
+Command              Expected total   Notes
+-------------------  ---------------  -----------------------------------------
+path 0 0 1 0         1 min            (0,0) -> (1,0)
+path 0 0 0 1         1 min            (0,0) -> (0,1)
+path 0 0 1 1         2 min            two valid routes, either is fine
+path 1 1 1 1         0 min            "Already at the destination: (1,1)"
+path 0 0 2 0         2 min            straight line
+path 0 0 2 2         4 min            several valid 4-street routes
+path 2 2 0 0         4 min            reverse direction, same cost
+path 0 0 4 4         8 min            needs "python main.py 5 5" 
+path 0 0 3 2         5 min            needs a grid of at least 4 x 3
+
+On an open grid where every street takes 1 minute, the shortest travel time
+always equals the Manhattan distance |x2 - x1| + |y2 - y1|.
+
+> path 0 0 2 2
+Shortest path from (0,0) to (2,2):
+  (0,0) -> (0,1) -> (0,2) -> (1,2) -> (2,2)
+Total travel time: 4 min (4 streets)
+
+Weighted streets (travel time is the weight):
+
+> set-street 0 0 1 0 10
+Street (0,0) <-> (1,0): travel time 10 min, capacity 100.
+> path 0 0 1 0
+Shortest path from (0,0) to (1,0):
+  (0,0) -> (0,1) -> (1,1) -> (1,0)
+Total travel time: 3 min (3 streets)
+
+=============================================================================
+INPUT ERRORS (friendly messages)
+=============================================================================
+
+> add-vehicle Bad 0 0 7 7
+Error: (7,7) is outside the city. Use x 0-2 and y 0-2.
+> tick zero
+Error: n must be a whole number, but got 'zero'.
+> roadworks 0 0 2 2 on
+Error: (0,0) and (2,2) are not neighbours, so there is no street between them.
+> set-light 1 1 up 2
+Error: 'up' is not a side. Use north, east, south or west (or n/e/s/w).
+> add-vehicle Q1 0 0 1 1         (when Q1 already exists)
+Error: A vehicle called 'Q1' already exists.
+> fly-away
+Unknown command 'fly-away'. Type 'help' to see all commands.
+
+=============================================================================
+COMMON MISTAKES TO AVOID (when changing the code)
+=============================================================================
+
+- Putting a vehicle in the wrong side's queue: it arrives at the side it came FROM.
+- Letting North/South and East/West be green at the same time.
+- Forgetting to set the start distance to 0 in Dijkstra, or to reverse the path.
+- Routing through a closed street (always skip street.closed).
+- Moving a vehicle twice in one minute (streets advance BEFORE crossroads release).
+- Letting a priority vehicle ignore a full street (it may ignore red, not capacity).
+- Yellow flow must round DOWN: use flow // 2.

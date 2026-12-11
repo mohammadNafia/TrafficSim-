@@ -1,0 +1,27 @@
+# Demo: vehicles in four directions obeying their own traffic lights.
+#
+#     python main.py --lang en --commands < data/demo-directions.txt
+#     (use --lang ar for Arabic output; the same demo is in the menus: 1 -> 1)
+#
+# All four vehicles start at the centre crossroad (1,1) of a 3 x 3 city.
+# Each one waits at the light on the side OPPOSITE to where it drives:
+#   South-bound -> North light     North-bound -> South light   (North/South axis)
+#   East-bound  -> West light      West-bound  -> East light    (East/West axis)
+# North/South is green in minutes 1-3 (yellow 4); East/West is green in minutes 5-7.
+
+add-vehicle ToSouth 1 1 1 2
+add-vehicle ToNorth 1 1 1 0
+add-vehicle ToEast 1 1 2 1
+add-vehicle ToWest 1 1 0 1
+status
+tick
+# Minute 1: North/South green -> ToSouth and ToNorth drive; ToEast and ToWest wait.
+status
+tick 3
+# Minutes 2-4: East/West is still red, nothing changes for ToEast and ToWest.
+status
+tick
+# Minute 5: East/West turns green -> ToEast and ToWest drive.
+status
+run
+exit
