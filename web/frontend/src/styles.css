@@ -1,0 +1,315 @@
+@import "@fontsource/instrument-sans/400.css";
+@import "@fontsource/instrument-sans/500.css";
+@import "@fontsource/instrument-sans/600.css";
+@import "@fontsource/instrument-serif/400-italic.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+@import "@fontsource/ibm-plex-sans-arabic/400.css";
+@import "@fontsource/ibm-plex-sans-arabic/500.css";
+@import "@fontsource/ibm-plex-sans-arabic/600.css";
+@import "tailwindcss";
+
+/* Design tokens adapted from the Caliper Framer template (see web/docs/DESIGN.md). */
+@theme {
+  --font-sans: "Instrument Sans", "IBM Plex Sans Arabic", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Instrument Serif", Georgia, serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", monospace;
+
+  --color-canvas: #eceef2;
+  --color-surface: #ffffff;
+  --color-subtle: #f4f5f8;
+  --color-line: #e3e6ed;
+  --color-line-strong: #d3d8e2;
+  --color-ink: #0b1020;
+  --color-ink-2: #5a6275;
+  --color-ink-3: #9aa2b5;
+  --color-navy: #0b1020;
+  --color-navy-2: #161c30;
+  --color-navy-3: #232a42;
+  --color-cobalt: #2442ff;
+  --color-cobalt-600: #1a33d9;
+  --color-cobalt-soft: #7d8dff;
+  --color-cobalt-tint: #e9ecff;
+  --color-orange: #ff6a1a;
+  --color-orange-tint: #fff0e7;
+  --color-go: #12a150;
+  --color-go-tint: #e5f6ec;
+  --color-caution: #f0a500;
+  --color-caution-tint: #fff6dd;
+  --color-stop: #e5484d;
+  --color-stop-tint: #fdecec;
+
+  --radius-card: 20px;
+  --radius-inner: 12px;
+
+  --shadow-lens: 0 18px 40px -18px rgb(11 16 32 / 0.45), 0 1px 2px 0 rgb(11 16 32 / 0.08);
+  --shadow-card: 0 1px 2px 0 rgb(11 16 32 / 0.04);
+  --shadow-pop: 0 24px 60px -20px rgb(11 16 32 / 0.35), 0 2px 6px rgb(11 16 32 / 0.06);
+
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@layer base {
+  html {
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  html[lang="ar"] {
+    --font-sans: "IBM Plex Sans Arabic", "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+  }
+  body {
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.45;
+  }
+  ::selection {
+    background: var(--color-cobalt-tint);
+    color: var(--color-ink);
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-cobalt);
+    outline-offset: 2px;
+    border-radius: 6px;
+  }
+  button {
+    cursor: pointer;
+  }
+  button:disabled {
+    cursor: not-allowed;
+  }
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type="number"] {
+    -moz-appearance: textfield;
+  }
+}
+
+@layer components {
+  /* Mono "eyebrow" label, as in Caliper's REVENUE ANALYTICS FOR B2B SAAS. */
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--color-cobalt);
+  }
+  html[lang="ar"] .eyebrow {
+    font-family: var(--font-sans);
+    letter-spacing: 0;
+    font-size: 12px;
+  }
+  .caption {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--color-ink-3);
+  }
+  html[lang="ar"] .caption {
+    font-family: var(--font-sans);
+  }
+  .num {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .accent {
+    font-family: var(--font-serif);
+    font-style: italic;
+    font-weight: 400;
+    color: var(--color-cobalt);
+    letter-spacing: -0.01em;
+  }
+  html[lang="ar"] .accent {
+    font-family: var(--font-sans);
+    font-style: normal;
+    font-weight: 500;
+  }
+  .card {
+    background: var(--color-surface);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+  }
+  .scroll-thin {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
+  .dot-grid {
+    background-color: var(--color-subtle);
+    background-image: radial-gradient(rgb(154 162 181 / 0.35) 1px, transparent 1px);
+    background-size: 18px 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@keyframes dash-flow {
+  to {
+    stroke-dashoffset: -24;
+  }
+}
+.route-flow {
+  animation: dash-flow 1.2s linear infinite;
+}
+
+/* ----- immersive experience ---------------------------------------------------------------- */
+.pin-label,
+.car-tag,
+.queue-badge,
+.dest-badge,
+.dj-label {
+  pointer-events: none;
+  user-select: none;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+}
+.pin-label {
+  display: inline-flex;
+  min-width: 22px;
+  height: 22px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  background: var(--color-ink);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 500;
+  padding: 0 6px;
+  box-shadow: 0 6px 16px -6px rgb(11 16 32 / 0.5);
+}
+.car-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 500;
+  padding: 5px 10px;
+  box-shadow: 0 10px 24px -10px rgb(11 16 32 / 0.45), 0 0 0 1px rgb(11 16 32 / 0.06);
+}
+.queue-badge {
+  border-radius: 999px;
+  background: var(--color-stop);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 500;
+  padding: 3px 6px;
+}
+.dest-badge {
+  border-radius: 999px;
+  background: var(--color-cobalt);
+  color: #fff;
+  font-size: 10.5px;
+  padding: 3px 6px;
+}
+.dj-label {
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.92);
+  color: var(--color-ink);
+  font-size: 10.5px;
+  font-weight: 500;
+  padding: 2px 4px;
+  box-shadow: 0 0 0 1px rgb(11 16 32 / 0.08);
+}
+[data-theme="night"] .dj-label {
+  background: rgb(22 28 48 / 0.92);
+  color: #e8ebf4;
+}
+.intro-veil {
+  background: linear-gradient(to top, rgb(236 238 242 / 0.94) 0%, rgb(236 238 242 / 0.55) 34%, rgb(236 238 242 / 0) 60%);
+}
+[data-theme="night"] .intro-veil {
+  background: linear-gradient(to top, rgb(236 238 242 / 0.9) 0%, rgb(236 238 242 / 0.45) 34%, rgb(236 238 242 / 0) 60%);
+}
+.exp-inspector [data-back] {
+  display: none;
+}
+.timeline-range,
+.exp-range {
+  -webkit-appearance: none;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+.timeline-range {
+  opacity: 1;
+}
+.timeline-range::-webkit-slider-runnable-track {
+  background: transparent;
+  height: 100%;
+}
+.timeline-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: 11px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 0 0 3px rgb(36 66 255 / 0.35);
+}
+.timeline-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+}
+.timeline-range:disabled {
+  cursor: default;
+}
+.timeline-range:disabled::-webkit-slider-thumb {
+  opacity: 0.4;
+}
+.exp-range {
+  height: 20px;
+}
+.exp-range::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--color-line);
+}
+.exp-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  margin-top: -5px;
+  border-radius: 999px;
+  background: var(--color-ink);
+}
+.exp-range::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--color-line);
+}
+.exp-range::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--color-ink);
+}
+.car-tag > span {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
