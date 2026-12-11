@@ -69,8 +69,9 @@ in production). Plain JSON text messages, at most 4096 bytes each.
 | `ping` | `t` (browser time; used to show latency) |
 | `action` | `id` (unique per action), `action`, and the action's fields |
 
-Actions: `add_vehicle`, `roadworks`, `street`, `light`, `reopen_all` (everyone, within the guest limits) and
-`playback`, `step`, `reset`, `new_city`, `ambient` (host only).
+Actions: `add_vehicle` and `roadworks` (everyone, within the guest limits) and `playback`, `step`,
+`reset`, `new_city`, `ambient`, `street` (travel time, capacity), `light` (flow, queue) and `reopen_all`
+(host only).
 
 ### Snapshots are trimmed
 
@@ -111,8 +112,8 @@ and a restart always gives a clean, working city.
   (compared in constant time). Open the site once with `?host=<key>`; the key is saved in that browser
   and removed from the address bar. If the variable is not set, nobody is host and the room runs by
   itself.
-* **Guests** may add vehicles and change roads, within limits. Pausing, speed, step, reset and new city
-  are refused with `not_host`.
+* **Guests** may add vehicles and close or reopen roads, within limits. Pausing, speed, step, reset, new
+  city, ambient traffic, street and light settings and "reopen all" are refused with `not_host`.
 * The REST API (`/api/sessions/...`) can **read** the live city but every write to it is refused with
   `403 live_readonly`, so the WebSocket path with its checks is the only way to change it.
 
@@ -131,8 +132,9 @@ and a restart always gives a clean, working city.
 | Message size | 4096 bytes | constant |
 | Allowed origins | same host, local dev ports, `TRAFFICSIM_ORIGINS` | env |
 
-Every field is validated with the same rules as the console program (`validation.py` of the original
-project), so a guest cannot send a position outside the grid, an unknown street or a bad type.
+Every field is checked by the backend (`web/backend/app/validation.py`: types, ranges, names) and then by
+the engine itself, which refuses positions outside the grid, streets between non-neighbours and similar
+mistakes. A guest therefore cannot send a position outside the grid, an unknown street or a bad type.
 
 ## 9. Scaling limits — honest notes
 

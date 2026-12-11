@@ -9,7 +9,7 @@
 |---|---|
 | Platform | Railway, project `TrafficSim`, service `trafficsim-web`, environment `production` |
 | Region | europe-west4 (as reported by Railway for the deployment) |
-| Source | GitHub `mohammadNafia/TrafficSim-`, branch `main`; every push to `main` redeploys |
+| Source | GitHub `mohammadNafia/TrafficSim-`, branch `main` (first deployment: commit `ad35aa7`) |
 | Build | `web/Dockerfile` (repo root as build context): Node 22 builds the frontend, Python 3.13-slim runs it |
 | Process | `uvicorn app.main:app --workers 1 --proxy-headers`, non-root user, listens on Railway's `PORT` (8080) |
 | Replicas | 1 (required: the live city lives in the memory of one process; see [REALTIME.md](REALTIME.md) §9) |
@@ -29,7 +29,10 @@ Nothing else is needed: there is no database, no API key and no paid add-on.
 
 ## How to redeploy
 
-Push to `main`. Railway builds the Dockerfile and swaps the deployment after `/api/health` answers.
+Push to `main`, then start a deployment of the latest commit from the Railway dashboard (service →
+Deployments → Deploy). A later documentation-only push did **not** start a deployment by itself, so do
+not rely on automatic deploys unless the Railway GitHub app is installed on the repository. Railway
+builds the Dockerfile and swaps the deployment after `/api/health` answers.
 A redeploy restarts the process, so the shared city starts again from a fresh showcase city; connected
 browsers reconnect automatically.
 

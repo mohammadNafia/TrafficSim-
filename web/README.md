@@ -177,7 +177,7 @@ npm run build      # type-check + production build into dist/
 | --- | --- |
 | **Shared** | One city per server. The server ticks it (1 minute per second at 1×) and sends the new state to every browser over a WebSocket. Browsers only send requests. |
 | **Everyone can** | Add a vehicle (random or chosen), add an ambulance, close or reopen roads, set a nickname, see who is online and a feed of what others did. New vehicles are ringed and labelled for a few seconds. |
-| **Host only** | Pause, speed, step, reset, new city, ambient traffic on/off. The host is whoever opened the site once with `?host=<key>` (`TRAFFICSIM_HOST_KEY`). |
+| **Host only** | Pause, speed, step, reset, new city, ambient traffic on/off, street travel time/capacity, light flow/queue, reopen all roads. The host is whoever opened the site once with `?host=<key>` (`TRAFFICSIM_HOST_KEY`). |
 | **Limits** | 150 people, 12 connections per IP, 120 active vehicles; a guest may have 6 vehicles on the way, add one every 1.5 s, change a road every 4 s, and keep at most 3 roads closed. |
 | **Resilience** | Automatic reconnect with back-off; unanswered actions are resent with the same id and applied once; older states are ignored by version number. |
 | **Private sandbox** | "Open my private sandbox" (or `?sandbox`) gives you your own city as in v2; nothing you do there touches the live city. |
