@@ -1,0 +1,177 @@
+{
+  "machine": "Windows 11, Python 3.14.0",
+  "seeds": [
+    1,
+    2,
+    3,
+    4,
+    5
+  ],
+  "E1_load_5x5": [
+    {
+      "vehicles": 10,
+      "minutes_to_clear": 11.4,
+      "avg_trip": 6.82,
+      "avg_driving": 3.06,
+      "avg_waiting": 3.76,
+      "max_trip": 11.4,
+      "waiting_share_pct": 54.6
+    },
+    {
+      "vehicles": 20,
+      "minutes_to_clear": 15.2,
+      "avg_trip": 7.26,
+      "avg_driving": 3.16,
+      "avg_waiting": 4.1,
+      "max_trip": 15.2,
+      "waiting_share_pct": 56.7
+    },
+    {
+      "vehicles": 40,
+      "minutes_to_clear": 17.8,
+      "avg_trip": 7.38,
+      "avg_driving": 3.12,
+      "avg_waiting": 4.25,
+      "max_trip": 17.8,
+      "waiting_share_pct": 57.7
+    },
+    {
+      "vehicles": 80,
+      "minutes_to_clear": 21.8,
+      "avg_trip": 7.99,
+      "avg_driving": 3.2,
+      "avg_waiting": 4.79,
+      "max_trip": 21.8,
+      "waiting_share_pct": 59.9
+    },
+    {
+      "vehicles": 160,
+      "minutes_to_clear": 29.8,
+      "avg_trip": 10.43,
+      "avg_driving": 3.31,
+      "avg_waiting": 7.12,
+      "max_trip": 29.8,
+      "waiting_share_pct": 68.2
+    }
+  ],
+  "E2_priority_5x5_80": {
+    "priority_vehicles": 42,
+    "regular_vehicles": 358,
+    "priority_avg_wait": 1,
+    "regular_avg_wait": 4.84,
+    "priority_median_wait": 1.0,
+    "regular_median_wait": 5.0
+  },
+  "E3_roadworks_5x5_60": {
+    "closed": [
+      [
+        [
+          2,
+          2
+        ],
+        [
+          2,
+          1
+        ]
+      ],
+      [
+        [
+          2,
+          2
+        ],
+        [
+          3,
+          2
+        ]
+      ],
+      [
+        [
+          2,
+          2
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      [
+        [
+          2,
+          2
+        ],
+        [
+          1,
+          2
+        ]
+      ]
+    ],
+    "open": {
+      "avg_trip": 7.66,
+      "avg_driving": 3.22,
+      "avg_waiting": 4.44,
+      "minutes_to_clear": 18.6
+    },
+    "closed_centre": {
+      "avg_trip": 8.17,
+      "avg_driving": 3.28,
+      "avg_waiting": 4.88,
+      "minutes_to_clear": 19.2
+    }
+  },
+  "E4_dijkstra": [
+    {
+      "grid": "5x5",
+      "crossroads": 25,
+      "streets": 80,
+      "path_length": 9,
+      "minutes": 8,
+      "median_ms": 0.105
+    },
+    {
+      "grid": "10x10",
+      "crossroads": 100,
+      "streets": 360,
+      "path_length": 19,
+      "minutes": 18,
+      "median_ms": 0.47
+    },
+    {
+      "grid": "20x20",
+      "crossroads": 400,
+      "streets": 1520,
+      "path_length": 39,
+      "minutes": 38,
+      "median_ms": 2.193
+    },
+    {
+      "grid": "40x40",
+      "crossroads": 1600,
+      "streets": 6240,
+      "path_length": 79,
+      "minutes": 78,
+      "median_ms": 10.361
+    }
+  ],
+  "E5_tick_7x5": [
+    {
+      "vehicles": 25,
+      "median_tick_ms": 0.228
+    },
+    {
+      "vehicles": 50,
+      "median_tick_ms": 0.208
+    },
+    {
+      "vehicles": 100,
+      "median_tick_ms": 0.308
+    },
+    {
+      "vehicles": 200,
+      "median_tick_ms": 0.408
+    },
+    {
+      "vehicles": 400,
+      "median_tick_ms": 0.748
+    }
+  ]
+}

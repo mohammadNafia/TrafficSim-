@@ -1,0 +1,1257 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" class="lang-en init">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TrafficSim — Project defence</title>
+<style>
+:root{
+  --ink:#0B1020; --ink2:#3A4256; --mute:#5B6478; --line:#DDE1EA; --bg:#F5F6FA; --card:#FFFFFF;
+  --cobalt:#2F54EB; --cobalt-soft:#EEF2FF; --orange:#E8590C; --orange-soft:#FFF3EC;
+  --green:#12A150; --green-soft:#EAF7EF; --red:#D92D20; --red-soft:#FDEEEC; --amber:#F5A524; --amber-soft:#FFF7E6;
+  --sans:"Segoe UI", Tahoma, Arial, sans-serif;
+  --arab:"Segoe UI", Tahoma, "Noto Naskh Arabic", sans-serif;
+  --mono:Consolas, "Cascadia Mono", "Courier New", monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#E9EBF2;color:var(--ink);font-family:var(--sans);overflow:hidden}
+html.lang-ar body{font-family:var(--arab)}
+html.lang-en .ar, html.lang-ar .en{display:none !important}
+.skip{position:absolute;left:-9999px}
+.skip:focus{left:12px;top:12px;z-index:50;background:#fff;padding:8px 12px}
+
+/* ---------- stage ---------- */
+#viewport{position:fixed;left:0;top:0;right:0;bottom:0}
+#stage{position:absolute;left:0;top:0;width:1600px;height:900px;transform-origin:0 0}
+.slide{position:absolute;inset:0;width:1600px;height:900px;background:var(--card);overflow:hidden;
+  display:flex;flex-direction:column;padding:56px 72px 0;opacity:0;visibility:hidden;transition:opacity .35s ease}
+.slide.active{opacity:1;visibility:visible}
+html.init .slide{transition:none}
+.body.mid{align-items:center}
+.slide::before{content:"";position:absolute;left:0;top:0;right:0;height:6px;
+  background:linear-gradient(90deg,var(--cobalt) 0 70%,var(--orange) 70% 82%,var(--amber) 82% 90%,var(--green) 90% 100%)}
+html.lang-ar .slide::before{transform:scaleX(-1)}
+.sh{margin-bottom:26px}
+.kicker{margin:0 0 6px;font-size:19px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--cobalt)}
+html.lang-ar .kicker{letter-spacing:0;font-size:21px}
+h2{margin:0;font-size:50px;line-height:1.1;font-weight:700;letter-spacing:-.01em}
+html.lang-ar h2{font-size:48px;line-height:1.3;letter-spacing:0}
+.body{flex:1;min-height:0;display:flex;gap:40px}
+.sf{height:56px;display:flex;align-items:center;justify-content:space-between;font-size:16px;color:var(--mute);
+  border-top:1px solid var(--line);margin-top:18px}
+.sf .pg{font-variant-numeric:tabular-nums;direction:ltr}
+.col{flex:1;min-width:0;display:flex;flex-direction:column;gap:18px}
+.col.w40{flex:0 0 40%} .col.w45{flex:0 0 45%} .col.w35{flex:0 0 35%} .col.w30{flex:0 0 30%} .col.w55{flex:0 0 55%} .col.w60{flex:0 0 60%}
+p{margin:0}
+.lead{font-size:27px;line-height:1.45;color:var(--ink2)}
+ul.b{margin:0;padding:0;list-style:none;display:flex;flex-direction:column;gap:12px}
+ul.b li{position:relative;padding-inline-start:30px;font-size:24px;line-height:1.42;color:var(--ink)}
+ul.b li::before{content:"";position:absolute;inset-inline-start:4px;top:.55em;width:11px;height:11px;border-radius:3px;background:var(--cobalt)}
+ul.b.sm li{font-size:21px} ul.b.sm{gap:9px}
+ul.b li.o::before{background:var(--orange)} ul.b li.g::before{background:var(--green)} ul.b li.r::before{background:var(--red)} ul.b li.a::before{background:var(--amber)}
+html.lang-ar ul.b li{line-height:1.6}
+b,strong{font-weight:700}
+.num{font-variant-numeric:tabular-nums}
+code,.mono{white-space:nowrap;font-family:var(--mono);font-size:.92em;background:#F1F3F8;border-radius:5px;padding:1px 6px;direction:ltr;unicode-bidi:isolate}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:22px 26px}
+.card h3{margin:0 0 10px;font-size:23px}
+.tag{display:inline-block;font-size:15px;font-weight:700;border-radius:999px;padding:3px 12px;letter-spacing:.03em}
+.tag.res{background:var(--orange-soft);color:#A33E06} .tag.lim{background:var(--red-soft);color:#A3231A} .tag.des{background:var(--cobalt-soft);color:#1E3BB8}
+figure{margin:0}
+.fig{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px}
+.fig img{flex:0 1 auto;min-height:0;max-height:100%;width:100%;object-fit:contain}
+.fig figcaption,.cap{font-size:17px;color:var(--mute);line-height:1.4}
+.shot{border-radius:12px;border:1px solid var(--line);overflow:hidden;background:#fff;display:flex;flex-direction:column;min-height:0}
+.shot img{width:100%;flex:1;min-height:0;display:block;object-fit:cover}
+.shot figcaption{background:#fff;padding:8px 12px;font-size:16px;color:var(--ink2)}
+
+/* code */
+.code{background:#0B1020;color:#E6E9F2;border-radius:14px;overflow:hidden;text-align:left}
+.code figcaption{font-family:var(--mono);font-size:15px;color:#9AA4BF;padding:10px 18px;border-bottom:1px solid #222A40;background:#111830}
+.code pre{margin:0;padding:12px 18px 14px;font-family:var(--mono);font-size:18px;line-height:1.48;white-space:pre;display:grid;grid-template-columns:auto 1fr;column-gap:16px}
+.code .ln{color:#5C6787;text-align:right;user-select:none}
+.code .cl{color:#E6E9F2}
+.code.sm pre{font-size:16px;line-height:1.42}
+
+/* tables */
+table{border-collapse:collapse;width:100%}
+.tbl th,.tbl td{padding:8px 12px;font-size:20px;border-bottom:1px solid var(--line);text-align:start}
+.tbl th{font-size:16px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+html.lang-ar .tbl th{text-transform:none;letter-spacing:0;font-size:17px}
+.tbl.sm td{font-size:18px;padding:6px 8px}
+.tbl.lg td{font-size:23px;padding:12px 12px}
+.tbl td.n,.tbl th.n{text-align:end;font-variant-numeric:tabular-nums}
+.tbl td.n{direction:ltr;unicode-bidi:isolate;text-align:right}
+html.lang-ar .tbl td.n{text-align:left}
+.tbl tr.hi td{background:var(--orange-soft)}
+.phase{direction:ltr;font-family:var(--mono)}
+.phase td,.phase th{width:5.2%;text-align:center;font-size:17px;padding:6px 0;border:2px solid #fff}
+.phase th{color:var(--mute);font-weight:600;background:#fff}
+.phase td.l{width:auto;font-family:var(--sans);font-weight:700;text-align:left;padding-inline:10px;background:#fff;white-space:nowrap}
+.G{background:var(--green);color:#fff} .Y{background:var(--amber);color:var(--ink)} .R{background:var(--red);color:#fff}
+.phase td.allred{outline:3px solid var(--ink);outline-offset:-3px}
+
+/* stats */
+.stats{display:grid;gap:16px}
+.stat{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:18px 22px;display:flex;flex-direction:column;gap:4px}
+.stat .v{font-size:46px;font-weight:700;line-height:1.05;font-variant-numeric:tabular-nums;direction:ltr;unicode-bidi:isolate}
+html.lang-ar .stat .v{text-align:right}
+.stat .v small{font-size:22px;font-weight:600;color:var(--mute);margin-inline-start:6px}
+.stat .k{font-size:19px;color:var(--ink2);line-height:1.35}
+.stat.c .v{color:var(--cobalt)} .stat.o .v{color:var(--orange)} .stat.g .v{color:var(--green)} .stat.r .v{color:var(--red)}
+.big .v{font-size:84px}
+
+/* bars */
+.bars{display:flex;flex-direction:column;gap:7px}
+.bar{display:grid;grid-template-columns:190px 1fr 62px;align-items:center;gap:12px;font-size:18px;direction:ltr}
+.bar .t{font-family:var(--mono);font-size:17px;color:var(--ink2)}
+.bar .f{height:16px;border-radius:4px;background:var(--cobalt)}
+.bar .f.ui{background:var(--orange)}
+.bar .c{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink2)}
+
+/* title slide */
+.title-slide{padding:0;flex-direction:row}
+.title-slide .left{flex:0 0 62%;padding:70px 72px 56px;display:flex;flex-direction:column}
+.title-slide .right{flex:1;background:var(--ink);color:#fff;padding:70px 56px 56px;display:flex;flex-direction:column;gap:26px}
+.inst{font-size:21px;line-height:1.55;color:var(--ink2)}
+.inst b{color:var(--ink)}
+h1{font-size:104px;line-height:1;margin:auto 0 18px;letter-spacing:-.03em}
+.sub{font-size:31px;line-height:1.38;color:var(--ink2);max-width:880px}
+html.lang-ar .sub{line-height:1.6}
+.right h3{margin:0;font-size:17px;text-transform:uppercase;letter-spacing:.08em;color:#9AA4BF;font-weight:600}
+html.lang-ar .right h3{letter-spacing:0;font-size:19px}
+.right ol{margin:8px 0 0;padding:0;list-style:none;display:flex;flex-direction:column;gap:10px}
+.right li{font-size:27px;font-weight:600}
+.right .meta{display:grid;grid-template-columns:auto 1fr;gap:10px 18px;font-size:22px;margin-top:auto}
+.right .meta dt{color:#9AA4BF}
+.right .meta dd{margin:0;font-weight:600}
+.lights{display:flex;gap:10px;margin-bottom:24px}
+.lights i{width:22px;height:22px;border-radius:50%;display:block}
+
+/* QR slide */
+.qrwrap{flex:0 0 560px;display:flex;flex-direction:column;align-items:center;gap:14px}
+.qrwrap img{width:540px;height:540px;image-rendering:pixelated;border:1px solid var(--line);border-radius:18px;padding:10px;background:#fff}
+.url{font-family:var(--mono);font-size:20px;font-weight:700;color:var(--cobalt);direction:ltr;unicode-bidi:isolate;white-space:nowrap;text-align:center}
+.live{border:2px solid var(--line);border-radius:18px;padding:22px 26px;display:flex;flex-direction:column;gap:14px}
+.live .row{display:flex;gap:16px}
+.live .stat{flex:1}
+.dot{display:inline-block;width:14px;height:14px;border-radius:50%;background:var(--mute);margin-inline-end:8px;vertical-align:middle}
+.live.on .dot{background:var(--green);box-shadow:0 0 0 5px var(--green-soft)}
+.live.off .dot{background:var(--amber)}
+.livemsg{font-size:20px;color:var(--ink2);line-height:1.45}
+.steps{counter-reset:s;display:flex;flex-direction:column;gap:12px;margin:0;padding:0;list-style:none}
+.steps li{counter-increment:s;display:flex;gap:14px;align-items:baseline;font-size:24px;line-height:1.4}
+.steps li::before{content:counter(s);flex:0 0 38px;height:38px;border-radius:50%;background:var(--cobalt);color:#fff;font-weight:700;display:flex;align-items:center;justify-content:center;font-size:20px}
+
+/* closing */
+.closing{background:var(--ink);color:#fff}
+.closing .sf{border-color:#2A3350;color:#9AA4BF}
+.closing h2{font-size:92px}
+.closing .lead{color:#C9D0E3}
+.closing .mono{background:transparent;color:#fff;padding:0}
+html.lang-ar .closing dd{text-align:right}
+.printonly{display:none}
+
+/* ---------- chrome ---------- */
+#progress{position:fixed;left:0;bottom:0;height:5px;background:var(--cobalt);z-index:20;transition:width .3s}
+html.lang-ar #progress{left:auto;right:0}
+#ui{position:fixed;top:10px;inset-inline-end:12px;display:flex;gap:8px;z-index:30;opacity:.25;transition:opacity .2s}
+#ui:hover,#ui:focus-within{opacity:1}
+#ui button{font:600 14px var(--sans);background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 12px;cursor:pointer}
+html.lang-ar #ui button{font-family:var(--arab)}
+#counter{position:fixed;bottom:12px;inset-inline-start:14px;font:600 14px var(--sans);color:var(--mute);z-index:20;direction:ltr;background:rgba(255,255,255,.85);padding:3px 9px;border-radius:6px}
+:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+#notes{position:fixed;left:0;right:0;bottom:0;height:var(--notes-h,30vh);background:#0B1020;color:#E6E9F2;z-index:25;
+  padding:16px 28px 22px;overflow:auto;display:none;border-top:4px solid var(--orange)}
+html.notes-on #notes{display:block}
+#notes h2{font-size:20px;color:#F5A524;margin:0 0 6px}
+#notes .spk{font-size:16px;color:#9AA4BF;margin-bottom:10px}
+#notes ul{margin:0;padding-inline-start:22px;display:flex;flex-direction:column;gap:6px}
+#notes li{font-size:19px;line-height:1.5}
+#help{position:fixed;inset:0;background:rgba(11,16,32,.6);display:none;align-items:center;justify-content:center;z-index:40}
+#help.open{display:flex}
+#help .box{background:#fff;border-radius:14px;padding:26px 32px;max-width:640px;font-size:17px;line-height:1.7}
+#help kbd{font-family:var(--mono);background:#F1F3F8;border:1px solid var(--line);border-radius:5px;padding:1px 7px}
+
+/* presenter view */
+html.presenter #viewport{right:38%;bottom:34%}
+html.presenter #notes{display:block;left:0;right:38%;height:34%}
+html.presenter #ui{display:none}
+#pside{display:none}
+html.presenter #pside{display:flex;flex-direction:column;gap:14px;position:fixed;top:0;bottom:0;right:0;width:38%;background:#0B1020;color:#fff;padding:20px;z-index:26}
+#pside .nextbox{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;background:#fff;border-radius:8px}
+#pside .nextbox .slide{opacity:1;visibility:visible;transform-origin:0 0;transition:none}
+#pside .clock{font:700 54px var(--mono);direction:ltr}
+#pside .lbl{font-size:15px;color:#9AA4BF;text-transform:uppercase;letter-spacing:.06em}
+#pside button{font:600 15px var(--sans);background:#1B2440;color:#fff;border:1px solid #2F3A5E;border-radius:8px;padding:8px 12px;cursor:pointer}
+
+@media (prefers-reduced-motion: reduce){
+  .slide,#progress,#ui{transition:none !important}
+}
+
+/* ---------- print: one slide per landscape page ---------- */
+@page{size:1600px 900px;margin:0}
+@media print{
+  html,body{overflow:visible;height:auto;background:#fff}
+  #viewport{position:static}
+  #stage{position:static;transform:none !important;width:1600px;height:auto}
+  .slide{position:relative;opacity:1 !important;visibility:visible !important;page-break-after:always;break-after:page;transition:none}
+  .slide:last-child{page-break-after:auto;break-after:auto}
+  #ui,#progress,#counter,#notes,#help,#pside,#live{display:none !important}
+  .printonly{display:block}
+  *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+}
+</style>
+</head>
+<body>
+<a class="skip" href="#stage">Skip to slides</a>
+<div id="viewport" aria-live="polite">
+<main id="stage">
+
+<!-- 1 TITLE -->
+<section class="slide title-slide" aria-labelledby="t1">
+  <div class="left">
+    <div class="lights" aria-hidden="true"><i style="background:var(--green)"></i><i style="background:var(--amber)"></i><i style="background:var(--red)"></i></div>
+    <p class="inst en"><b>Al-Nahrain University</b> · College of Engineering<br>Department of Artificial Intelligence and Robotics Engineering<br>Third stage, Section A</p>
+    <p class="inst ar"><b>جامعة النهرين</b> · كلية الهندسة<br>قسم هندسة الذكاء الاصطناعي والإنسان الآلي<br>المرحلة الثالثة / شعبة A</p>
+    <h1 id="t1" dir="ltr">TrafficSim</h1>
+    <p class="sub en">A grid-city traffic simulator: from a Python console engine to a shared, live 3D city on the web</p>
+    <p class="sub ar">محاكي لحركة المرور في مدينة شبكية: من محرك بايثون يعمل في الطرفية إلى مدينة حية ثلاثية الأبعاد مشتركة على الويب</p>
+  </div>
+  <div class="right">
+    <h3><span class="en">Students</span><span class="ar">الطلبة</span></h3>
+    <ol class="en"><li>Mohammed Nafea Nadhem</li><li>Mohammed Baqir</li><li>Karrar Ahmed Obais</li><li>Mustafa Lazim Saiwan</li></ol>
+    <ol class="ar"><li>محمد نافع ناظم</li><li>محمد باقر</li><li>كرار احمد عبيس</li><li>مصطفى لازم صيوان</li></ol>
+    <dl class="meta">
+      <dt><span class="en">Supervisor</span><span class="ar">المشرف</span></dt><dd><span class="en">Dr. Maher</span><span class="ar">د. ماهر</span></dd>
+      <dt><span class="en">Course</span><span class="ar">المادة</span></dt><dd>—</dd>
+      <dt><span class="en">Date</span><span class="ar">التاريخ</span></dt><dd>—</dd>
+    </dl>
+  </div>
+</section>
+
+<!-- 2 PROBLEM & GOALS -->
+<section class="slide">
+  <header class="sh"><p class="kicker"><span class="en">Introduction</span><span class="ar">المقدمة</span></p>
+    <h2><span class="en">Problem and goals</span><span class="ar">المشكلة والأهداف</span></h2></header>
+  <div class="body">
+    <div class="col w40">
+      <div class="card" style="flex:1">
+        <h3><span class="en">The problem</span><span class="ar">المشكلة</span></h3>
+        <p class="lead en">Traffic in a city depends on many rules at once: lights, one-way streets, closed roads and emergency vehicles. Their combined effect is hard to predict on paper. We need a model we can <b>run, watch and measure</b>.</p>
+        <p class="lead ar">تعتمد حركة المرور في المدينة على قواعد كثيرة في وقت واحد: الإشارات، والشوارع ذات الاتجاه الواحد، والطرق المغلقة، ومركبات الطوارئ. ومن الصعب توقّع أثرها المشترك على الورق؛ لذلك نحتاج إلى نموذج يمكن <b>تشغيله ومشاهدته وقياسه</b>.</p>
+      </div>
+    </div>
+    <div class="col">
+      <ul class="b en">
+        <li>Model a <b>grid city</b>: crossroads with 4 traffic lights each, one-way streets and waiting queues.</li>
+        <li>Route every vehicle with <b>Dijkstra</b>, and replan when a road is closed for roadworks.</li>
+        <li class="r">Let <b>priority vehicles</b> (ambulances) go first.</li>
+        <li class="o">Measure each trip, split into <b>driving</b> and <b>waiting</b> time.</li>
+        <li class="g">Keep the original engine <b>unchanged</b> and bring it to the web: a 3D city in English and Arabic, shared live by everyone in the room.</li>
+      </ul>
+      <ul class="b ar">
+        <li>نمذجة <b>مدينة شبكية</b>: تقاطعات في كل منها 4 إشارات مرور، وشوارع باتجاه واحد، وطوابير انتظار.</li>
+        <li>توجيه كل مركبة بخوارزمية <b>ديكسترا</b>، وإعادة التخطيط عند إغلاق طريق لأعمال الصيانة.</li>
+        <li class="r">منح <b>المركبات ذات الأولوية</b> (الإسعاف) حق المرور أولاً.</li>
+        <li class="o">قياس كل رحلة مقسّمة إلى زمن <b>قيادة</b> وزمن <b>انتظار</b>.</li>
+        <li class="g">إبقاء المحرك الأصلي <b>دون تغيير</b> ونقله إلى الويب: مدينة ثلاثية الأبعاد بالعربية والإنجليزية، يشاركها كل من في القاعة مباشرة.</li>
+      </ul>
+    </div>
+  </div>
+  <footer class="sf"><span>TrafficSim</span><span class="pg"></span></footer>
+</section>
+
+<!-- 3 ORIGINAL ENGINE -->
+<section class="slide">
+  <header class="sh"><p class="kicker"><span class="en">Part 1 · The engine</span><span class="ar">الجزء الأول · المحرك</span></p>
+    <h2><span class="en">The original console engine</span><span class="ar">المحرك الأصلي (برنامج الطرفية)</span></h2></header>
+  <div class="body">
+    <div class="col w45">
+      <div class="stats" style="grid-template-columns:1fr 1fr">
+        <div class="stat c"><span class="v">13</span><span class="k"><span class="en">Python modules</span><span class="ar">وحدة بايثون</span></span></div>
+        <div class="stat c"><span class="v">2 733</span><span class="k"><span class="en">lines (with comments)</span><span class="ar">سطراً (مع التعليقات)</span></span></div>
+        <div class="stat g"><span class="v">59</span><span class="k"><span class="en">unit tests, all pass</span><span class="ar">اختبار وحدة، جميعها ناجحة</span></span></div>
+        <div class="stat o"><span class="v">0</span><span class="k"><span class="en">external packages</span><span class="ar">حزم خارجية</span></span></div>
+      </div>
+      <ul class="b sm en">
+        <li>Standard library only: <code>heapq</code>, <code>dataclasses</code>, <code>enum</code>.</li>
+        <li>Numbered menus for beginners and an advanced command mode.</li>
+        <li>English and Arabic; Arabic is shaped and ordered for the Windows console.</li>
+      </ul>
+      <ul class="b sm ar">
+        <li>المكتبة القياسية فقط: <code>heapq</code> و<code>dataclasses</code> و<code>enum</code>.</li>
+        <li>قوائم مرقّمة للمبتدئين، ووضع أوامر متقدّم للمستخدم الخبير.</li>
+        <li>عربي وإنجليزي؛ يُشكَّل النص العربي ويُرتَّب ليظهر صحيحاً في طرفية ويندوز.</li>
+      </ul>
+    </div>
+    <div class="col">
+      <p class="cap"><span class="en">Lines per module — <b style="color:var(--cobalt)">core model</b> and <b style="color:var(--orange)">console / interface</b></span><span class="ar">عدد الأسطر في كل وحدة — <b style="color:var(--cobalt)">النموذج الأساسي</b> و<b style="color:var(--orange)">الطرفية والواجهة</b></span></p>
+      <div class="bars">
+        <div class="bar"><span class="t">city.py</span><span class="f" style="width:36.1%"></span><span class="c">264</span></div>
+        <div class="bar"><span class="t">crossroad.py</span><span class="f" style="width:15.2%"></span><span class="c">111</span></div>
+        <div class="bar"><span class="t">vehicle.py</span><span class="f" style="width:11.5%"></span><span class="c">84</span></div>
+        <div class="bar"><span class="t">traffic_light.py</span><span class="f" style="width:10.8%"></span><span class="c">79</span></div>
+        <div class="bar"><span class="t">street.py</span><span class="f" style="width:8.9%"></span><span class="c">65</span></div>
+        <div class="bar"><span class="t">side.py</span><span class="f" style="width:8.8%"></span><span class="c">64</span></div>
+        <div class="bar"><span class="t">shortest_path.py</span><span class="f" style="width:7.7%"></span><span class="c">56</span></div>
+        <div class="bar"><span class="t">texts.py</span><span class="f ui" style="width:100%"></span><span class="c">731</span></div>
+        <div class="bar"><span class="t">menu.py</span><span class="f ui" style="width:62.1%"></span><span class="c">454</span></div>
+        <div class="bar"><span class="t">arabic_display.py</span><span class="f ui" style="width:41.9%"></span><span class="c">306</span></div>
+        <div class="bar"><span class="t">reports.py</span><span class="f ui" style="width:27.5%"></span><span class="c">201</span></div>
+        <div class="bar"><span class="t">commands.py</span><span class="f ui" style="width:27.4%"></span><span class="c">200</span></div>
+        <div class="bar"><span class="t">main.py</span><span class="f ui" style="width:16.1%"></span><span class="c">118</span></div>
+      </div>
+      <p class="cap"><span class="en">Tests: <code>tests/test_traffic_sim.py</code>, 632 lines.</span><span class="ar">الاختبارات: <code>tests/test_traffic_sim.py</code>، 632 سطراً.</span></p>
+    </div>
+  </div>
+  <footer class="sf"><span>TrafficSim</span><span class="pg"></span></footer>
+</section>
+
+<!-- 4 CITY MODEL -->
+<section class="slide">
+  <header class="sh"><p class="kicker"><span class="en">Part 1 · The engine</span><span class="ar">الجزء الأول · المحرك</span></p>
+    <h2><span class="en">The city model</span><span class="ar">نموذج المدينة</span></h2></header>
+  <div class="body">
+    <div class="col w40">
+      <figure class="card" style="padding:18px;display:flex;flex-direction:column;align-items:center;gap:6px" dir="ltr">
+        <svg viewBox="0 0 520 340" width="100%" role="img" aria-labelledby="gridT">
+          <title id="gridT">A grid of crossroads; each pair of neighbours is joined by two one-way streets. (0,0) is the top-left corner, x grows to the East, y grows to the South.</title>
+          <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2F54EB"/></marker>
+          <marker id="ak" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#0B1020"/></marker></defs>
+          <g stroke="#2F54EB" stroke-width="2.2" marker-end="url(#ah)" fill="none">
+            <path d="M92 74 H188"/><path d="M188 86 H92"/><path d="M252 74 H348"/><path d="M348 86 H252"/>
+            <path d="M92 194 H188"/><path d="M188 206 H92"/><path d="M252 194 H348"/><path d="M348 206 H252"/>
+            <path d="M74 108 V172"/><path d="M86 172 V108"/><path d="M234 108 V172"/><path d="M246 172 V108"/><path d="M394 108 V172"/><path d="M406 172 V108"/>
+          </g>
+          <g fill="#0B1020"><rect x="56" y="56" width="48" height="48" rx="10"/><rect x="216" y="56" width="48" height="48" rx="10"/><rect x="376" y="56" width="48" height="48" rx="10"/>
+          <rect x="56" y="176" width="48" height="48" rx="10"/><rect x="216" y="176" width="48" height="48" rx="10"/><rect x="376" y="176" width="48" height="48" rx="10"/></g>
+          <g font-family="Consolas, monospace" font-size="15" fill="#5B6478"><text x="56" y="44">(0,0)</text><text x="216" y="44">(1,0)</text><text x="376" y="44">(2,0)</text><text x="56" y="246">(0,1)</text><text x="216" y="246">(1,1)</text><text x="376" y="246">(2,1)</text></g>
+          <g stroke="#0B1020" stroke-width="2.5" marker-end="url(#ak)"><path d="M56 290 H160"/><path d="M470 60 V160"/></g>
+          <g font-family="Segoe UI, Arial" font-size="17" font-weight="700" fill="#0B1020"><text x="168" y="296">x → East</text><text x="440" y="186">y ↓</text><text x="436" y="206">South</text></g>
+          <g><circle cx="76" cy="62" r="4" fill="#12A150"/><circle cx="98" cy="78" r="4" fill="#D92D20"/><circle cx="84" cy="98" r="4" fill="#12A150"/><circle cx="62" cy="84" r="4" fill="#D92D20"/></g>
+        </svg>
+        <figcaption class="cap"><span class="en">Two one-way streets between every pair of neighbours; 4 lights (N, E, S, W) at every crossroad.</span><span class="ar">بين كل تقاطعين متجاورين شارعان باتجاه واحد؛ وفي كل تقاطع 4 إشارات (شمال، شرق، جنوب، غرب).</span></figcaption>
+      </figure>
+      {{CODE:TrafficSim/city.py:10-14}}
+    </div>
+    <div class="col">
+      <ul class="b en">
+        <li>The city is a <b>W×H grid of crossroads</b>; <code>(0,0)</code> is the top-left corner, x grows East, y grows South.</li>
+        <li>Each light has its own <b>queue</b> for vehicles arriving from that side.</li>
+        <li>A new vehicle waits at the light <b>opposite to its first move</b>.</li>
+        <li class="r"><b>Priority vehicles</b> join the front of the queue and may pass without a slot, even on red, if the next street has room.</li>
+        <li class="o"><b>Roadworks</b> close a street; the routes of all vehicles are replanned whenever a road changes.</li>
+        <li class="g">Time is discrete: one <b>tick</b> = one minute.</li>
+      </ul>
+      <ul class="b ar">
+        <li>المدينة <b>شبكة من التقاطعات بحجم W×H</b>؛ النقطة <code>(0,0)</code> في الزاوية العليا اليسرى، ويزداد x نحو الشرق وy نحو الجنوب.</li>
+        <li>لكل إشارة <b>طابور</b> خاص بالمركبات القادمة من جهتها.</li>
+        <li>تنتظر المركبة الجديدة عند الإشارة <b>المقابلة لاتجاه حركتها الأولى</b>.</li>
+        <li class="r"><b>المركبات ذات الأولوية</b> تدخل في مقدّمة الطابور، ويمكنها العبور دون انتظار دورها، حتى عند الإشارة الحمراء، إذا كان في الشارع التالي متّسع.</li>
+        <li class="o"><b>أعمال الطرق</b> تغلق شارعاً؛ وتُعاد مسارات جميع المركبات كلما تغيّر طريق.</li>
+        <li class="g">الزمن منفصل: <b>خطوة</b> واحدة = دقيقة واحدة.</li>
+      </ul>
+    </div>
+  </div>
+  <footer class="sf"><span>TrafficSim</span><span class="pg"></span></footer>
+</section>
+
+<!-- 5 LIGHT STATE MACHINE -->
+<section class="slide">
+  <header class="sh"><p class="kicker"><span class="en">Part 1 · The engine</span><span class="ar">الجزء الأول · المحرك</span></p>
+    <h2><span class="en">The traffic light is a state machine</span><span class="ar">إشارة المرور آلةُ حالات</span></h2></header>
+  <div class="body" style="flex-direction:column;gap:44px;justify-content:center">
+    <div style="display:flex;gap:30px;align-items:center">
+      <figure class="fig" style="flex:1.05">
+        <img src="{{IMG:fig3}}" alt="Figure 3: state machine Green (3 min, releases flow) to Yellow (1 min, releases flow // 2) to Red (5 min, releases 0) and back to Green when the time is up.">
+        <figcaption><span class="en">Figure 3 — <code>traffic_light.py</code></span><span class="ar">الشكل 3 — <code>traffic_light.py</code>: أخضر ← أصفر ← أحمر</span></figcaption>
+      </figure>
+      <div class="col" style="flex:1.3">
+        {{CODE:TrafficSim/traffic_light.py:21-24,49-55}}
+      </div>
+    </div>
+    <div>
+      <p class="cap" style="margin-bottom:6px"><span class="en">Phases of one crossroad (ENGINE-AUDIT A5): North/South start green, East/West start red one minute in. Minutes 9 and 18 are <b>red in every direction</b>.</span><span class="ar">أطوار تقاطع واحد (تدقيق المحرك A5): يبدأ الشمال/الجنوب بالأخضر، ويبدأ الشرق/الغرب بالأحمر بعد دقيقة منه. الدقيقتان 9 و18 <b>حمراوان في كل الاتجاهات</b>.</span></p>
+      <table class="phase" aria-label="Light phases, minutes 1 to 18">
+        <tr><th></th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th><th>8</th><th>9</th><th>10</th><th>11</th><th>12</th><th>13</th><th>14</th><th>15</th><th>16</th><th>17</th><th>18</th></tr>
+        <tr><td class="l">N/S</td><td class="G">G</td><td class="G">G</td><td class="G">G</td><td class="Y">Y</td><td class="R">R</td><td class="R">R</td><td class="R">R</td><td class="R">R</td><td class="R allred">R</td><td class="G">G</td><td class="G">G</td><td class="G">G</td><td class="Y">Y</td><td class="R">R</td><td class="R">R</td><td class="R">R</td><td class="R">R</td><td class="R allred">R</td></tr>
+        <tr><td class="l">E/W</td><td class="R">R</td><td class="R">R</td><td class="R">R</td><td class="R">R</td><td class="G">G</td><td class="G">G</td><td class="G">G</td><td class="Y">Y</td><td class="R allred">R</td><td class="R">R</td><td class="R">R</td><td class="R">R</td><td class="R">R</td><td class="G">G</td><td class="G">G</td><td class="G">G</td><td class="Y">Y</td><td class="R allred">R</td></tr>
+      </table>
+    </div>
+  </div>
+  <footer class="sf"><span>TrafficSim</span><span class="pg"></span></footer>
+</section>
+
+<!-- 6 ONE TICK -->
+<section class="slide">
+  <header class="sh"><p class="kicker"><span class="en">Part 1 · The engine</span><span class="ar">الجزء الأول · المحرك</span></p>
+    <h2><span class="en">One simulated minute: <code>City.tick()</code></span><span class="ar">دقيقة محاكاة واحدة: <code>City.tick()</code></span></h2></header>
+  <div class="body">
+    <figure class="fig" style="flex:0 0 52%">
+      <img src="{{IMG:fig4}}" alt="Figure 4: City.tick. minute plus 1 and clear events; 0. every vehicle counts the minute as driving or waiting; 1. every crossroad ticks its 4 lights; 2. every street advances and finished vehicles arrive or join the next light; 3. every crossroad releases vehicles from the front of each queue; return events.">
+      <figcaption><span class="en">Figure 4 — <code>city.py:205-224</code></span><span class="ar">الشكل 4 — <code>city.py:205-224</code></span></figcaption>
+    </figure>
+    <div class="col">
+      <ul class="b en">
+        <li><b>Step 0</b> uses the state <b>before</b> anything moves, so each minute is counted once as driving or waiting.</li>
+        <li><b>Step 1</b> changes the lights first; the release in step 3 uses the new colour.</li>
+        <li class="o"><b>Step 2</b>: a full street or a full queue stops vehicles <b>without losing them</b>; vehicles behind cannot overtake.</li>
+        <li class="g">A released vehicle only advances in step 2 of the <b>next</b> minute, so <b>no vehicle can cross two streets in one minute</b>.</li>
+      </ul>
+      <ul class="b ar">
+        <li><b>الخطوة 0</b> تعتمد على الحالة <b>قبل</b> أي حركة، فتُحسب كل دقيقة مرة واحدة: قيادة أو انتظار.</li>
+        <li><b>الخطوة 1</b> تغيّر الإشارات أولاً، ثم يعتمد الإطلاق في الخطوة 3 على اللون الجديد.</li>
+        <li class="o"><b>الخطوة 2</b>: الشارع الممتلئ أو الطابور الممتلئ يوقف المركبات <b>دون أن تضيع</b>، ولا تستطيع المركبات خلفها التجاوز.</li>
+        <li class="g">المركبة المُطلقة لا تتقدم إلا في الخطوة 2 من الدقيقة <b>التالية</b>، لذا <b>لا تعبر أي مركبة شارعين في دقيقة واحدة</b>.</li>
+      </ul>
+    </div>
+  </div>
+  <footer class="sf"><span>TrafficSim</span><span class="pg"></span></footer>
+</section>
+
+<!-- 7 DIJKSTRA -->
+<section class="slide">
+  <header class="sh"><p class="kicker"><span class="en">Part 1 · The engine</span><span class="ar">الجزء الأول · المحرك</span></p>
+    <h2><span class="en">Routing with Dijkstra and a binary heap</span><span class="ar">التوجيه بخوارزمية ديكسترا وكومة ثنائية</span></h2></header>
+  <div class="body">
+    <div class="col w55">
+      {{CODE:TrafficSim/shortest_path.py:28-46}}
+      <p class="cap en">Nodes = crossroads, edges = open streets, weight = street travel time. Closed streets are skipped; the loop stops as soon as the goal is reached.</p>
+      <p class="cap ar">العُقد = التقاطعات، والحواف = الشوارع المفتوحة، والوزن = زمن قطع الشارع. تُتجاوز الشوارع المغلقة، وتتوقف الحلقة بمجرد الوصول إلى الهدف.</p>
+    </div>
+    <div class="col">
+      <figure class="fig" style="flex:0 0 auto">
+        <img src="{{IMG:e4}}" style="max-height:330px" alt="Chart E4: Dijkstra time, corner to corner, grows with the size of the grid from 5x5 to 40x40.">
+      </figure>
+      <table class="tbl" aria-label="E4 Dijkstra timing">
+        <tr><th><span class="en">Grid (corner to corner)</span><span class="ar">الشبكة (من زاوية إلى زاوية)</span></th><th class="n"><span class="en">Median</span><span class="ar">الوسيط</span></th></tr>
+        <tr><td><span dir="ltr">5×5</span> <span class="cap">(<span class="en">25 nodes, 80 streets</span><span class="ar">25 عقدة، 80 شارعاً</span>)</span></td><td class="n">0.105 ms</td></tr>
+        <tr><td><span dir="ltr">10×10</span></td><td class="n">0.470 ms</td></tr>
+        <tr><td><span dir="ltr">20×20</span></td><td class="n">2.193 ms</td></tr>
+        <tr><td><span dir="ltr">40×40</span> <span class="cap">(<span class="en">1 600 nodes, 6 240 streets</span><span class="ar">1 600 عقدة، 6 240 شارعاً</span>)</span></td><td class="n">10.361 ms</td></tr>
+      </table>
+      <p class="cap"><span class="en">E4: median of 200 runs, Windows 11, Python 3.14.0. Weights ignore waiting at lights (audit A7).</span><span class="ar">التجربة E4: وسيط 200 تشغيل، ويندوز 11، بايثون 3.14.0. الأوزان لا تشمل الانتظار عند الإشارات (التدقيق A7).</span></p>
+    </div>
+  </div>
+  <footer class="sf"><span>TrafficSim</span><span class="pg"></span></footer>
+</section>
+
+<!-- 8 UML -->
+<section class="slide">
+  <header class="sh"><p class="kicker"><span class="en">Part 1 · The engine</span><span class="ar">الجزء الأول · المحرك</span></p>
+    <h2><span class="en">Class structure (UML)</span><span class="ar">بنية الأصناف (UML)</span></h2></header>
+  <div class="body">
+    <figure class="fig" style="flex:1">
+      <img src="{{IMG:fig1}}" alt="Figure 1: UML class diagram. City composes Crossroads (1..*), each Crossroad has 4 TrafficLights and up to 4 outgoing Streets; a TrafficLight queues 0..50 Vehicles; a Street holds VehicleOnStreet items; City keeps a register of every Vehicle and uses find_shortest_path; enums Side and LightState.">
+      <figcaption><span class="en">Figure 1 — UML class diagram of the original engine (<code>TrafficSim/*.py</code>)</span><span class="ar">الشكل 1 — مخطط الأصناف للمحرك الأصلي (<code>TrafficSim/*.py</code>)</span></figcaption>
+    </figure>
+    <div class="col" style="flex:0 0 25%">
+      <ul class="b sm en">
+        <li><b>City</b> owns the crossroads, the one-way streets and the register of every vehicle.</li>
+        <li><b>Crossroad</b> has exactly 4 <b>TrafficLight</b>s, each with its queue.</li>
+        <li><b>Street</b>: travel time, capacity, <code>closed</code> flag.</li>
+        <li><b>Vehicle</b> is a dataclass: route, driving and waiting time.</li>
+        <li class="o">Routing is a separate function, <code>find_shortest_path</code>.</li>
+      </ul>
+      <ul class="b sm ar">
+        <li><b>City</b> (المدينة) تملك التقاطعات والشوارع ذات الاتجاه الواحد وسجلّ كل المركبات.</li>
+        <li>لكل <b>Crossroad</b> (تقاطع) 4 إشارات <b>TrafficLight</b> بالضبط، ولكل منها طابورها.</li>
+        <li><b>Street</b> (الشارع): زمن القطع، والسعة، وعلامة الإغلاق <code>closed</code>.</li>
+        <li><b>Vehicle</b> (المركبة) صنف بيانات: المسار، وزمن القيادة، وزمن الانتظار.</li>
+        <li class="o">التوجيه دالة مستقلة: <code>find_shortest_path</code>.</li>
+      </ul>
+    </div>
+  </div>
+  <footer class="sf"><span>TrafficSim</span><span class="pg"></span></footer>
+</section>
+
+<!-- 9 E1 LOAD -->
+<section class="slide">
+  <header class="sh"><p class="kicker"><span class="en">Part 2 · Experiments</span><span class="ar">الجزء الثاني · التجارب</span></p>
+    <h2><span class="en">E1 — More vehicles means more waiting, not more driving</span><span class="ar">E1 — زيادة المركبات تعني انتظاراً أطول، لا قيادة أطول</span></h2></header>
+  <div class="body mid">
+    <figure class="fig" style="flex:0 0 46%">
+      <img src="{{IMG:e1}}" alt="Chart E1: average trip time split into driving (blue) and waiting (orange) for 10, 20, 40, 80 and 160 vehicles in a 5x5 city. Driving stays near 3 minutes; waiting grows.">
+      <figcaption><span class="en">5×5 city, N random trips added at minute 0, run until all arrive; means over seeds 1–5.</span><span class="ar">مدينة 5×5، تُضاف N رحلة عشوائية في الدقيقة 0، وتستمر المحاكاة حتى تصل جميعها؛ متوسطات على البذور 1 إلى 5.</span></figcaption>
+    </figure>
+    <div class="col">
+      <table class="tbl" aria-label="E1 results">
+        <tr><th class="n"><span class="en">Vehicles</span><span class="ar">المركبات</span></th><th class="n"><span class="en">Clear (min)</span><span class="ar">الإخلاء (د)</span></th><th class="n"><span class="en">Avg trip</span><span class="ar">متوسط الرحلة</span></th><th class="n"><span class="en">Driving</span><span class="ar">القيادة</span></th><th class="n"><span class="en">Waiting</span><span class="ar">الانتظار</span></th><th class="n"><span class="en">Wait share</span><span class="ar">نسبة الانتظار</span></th></tr>
+        <tr><td class="n">10</td><td class="n">11.4</td><td class="n">6.82</td><td class="n">3.06</td><td class="n">3.76</td><td class="n">54.6 %</td></tr>
+        <tr><td class="n">20</td><td class="n">15.2</td><td class="n">7.26</td><td class="n">3.16</td><td class="n">4.10</td><td class="n">56.7 %</td></tr>
+        <tr><td class="n">40</td><td class="n">17.8</td><td class="n">7.38</td><td class="n">3.12</td><td class="n">4.25</td><td class="n">57.7 %</td></tr>
+        <tr><td class="n">80</td><td class="n">21.8</td><td class="n">7.99</td><td class="n">3.20</td><td class="n">4.79</td><td class="n">59.9 %</td></tr>
+        <tr class="hi"><td class="n">160</td><td class="n">29.8</td><td class="n">10.43</td><td class="n">3.31</td><td class="n">7.12</td><td class="n">68.2 %</td></tr>
+      </table>
+      <div class="card" style="border-color:var(--orange);background:var(--orange-soft)">
+        <p class="lead en" style="font-size:24px">Driving stays almost flat (<b>3.06 → 3.31</b> min) while waiting almost doubles (<b>3.76 → 7.12</b> min). Congestion in this model is <b>time spent at lights</b>.</p>
+        <p class="lead ar" style="font-size:24px">يبقى زمن القيادة شبه ثابت (من <b>3.06</b> إلى <b>3.31</b> دقيقة)، بينما يكاد زمن الانتظار يتضاعف (من <b>3.76</b> إلى <b>7.12</b> دقيقة). الازدحام في هذا النموذج هو <b>وقت يُقضى عند الإشارات</b>.</p>
+      </div>
+    </div>
+  </div>
+  <footer class="sf"><span>TrafficSim</span><span class="pg"></span></footer>
+</section>
+
+<!-- 10 E2 + E3 -->
+<section class="slide">
+  <header class="sh"><p class="kicker"><span class="en">Part 2 · Experiments</span><span class="ar">الجزء الثاني · التجارب</span></p>
+    <h2><span class="en">E2 — Priority vehicles · E3 — Roadworks</span><span class="ar">E2 — مركبات الأولوية · E3 — أعمال الطرق</span></h2></header>
+  <div class="body">
+    <div class="col w35">
+      <h3 style="margin:0;font-size:25px"><span class="en">E2 · Average wait</span><span class="ar">E2 · متوسط الانتظار</span></h3>
+      <div class="stats" style="grid-template-columns:1fr 1fr">
+        <div class="stat r"><span class="v">1.00<small><span class="en">min</span><span class="ar">د</span></small></span><span class="k"><span class="en">priority (42 vehicles)</span><span class="ar">ذات أولوية (42 مركبة)</span></span></div>
+        <div class="stat c"><span class="v">4.84<small><span class="en">min</span><span class="ar">د</span></small></span><span class="k"><span class="en">regular (358 vehicles)</span><span class="ar">عادية (358 مركبة)</span></span></div>
+      </div>
+      <p class="cap"><span class="en">5×5 city, 80 vehicles, 10 % priority, 5 seeds. Medians: 1 vs 5 minutes.</span><span class="ar">مدينة 5×5، 80 مركبة، 10 % منها ذات أولوية، 5 بذور. الوسيط: 1 مقابل 5 دقائق.</span></p>
+      <ul class="b sm en"><li class="r">The rule “front of the queue, may pass on red” works: ambulances wait about a fifth as long.</li></ul>
+      <ul class="b sm ar"><li class="r">قاعدة «مقدمة الطابور والعبور عند الأحمر» فعّالة: ينتظر الإسعاف نحو خُمس زمن انتظار المركبات العادية.</li></ul>
+    </div>
+    <div class="col">
+      <h3 style="margin:0;font-size:25px"><span class="en">E3 · Closing the 4 roads around the centre (2,2)</span><span class="ar">E3 · إغلاق الطرق الأربعة حول المركز (2,2)</span></h3>
+      <figure class="fig" style="flex:0 0 auto"><img src="{{IMG:e3}}" style="max-height:330px" alt="Chart E3: average trip, driving and waiting with all roads open versus the centre closed; all three rise slightly when closed."></figure>
+      <table class="tbl" aria-label="E3 results">
+        <tr><th></th><th class="n"><span class="en">Avg trip</span><span class="ar">متوسط الرحلة</span></th><th class="n"><span class="en">Driving</span><span class="ar">القيادة</span></th><th class="n"><span class="en">Waiting</span><span class="ar">الانتظار</span></th><th class="n"><span class="en">Clear (min)</span><span class="ar">الإخلاء (د)</span></th></tr>
+        <tr><td><span class="en">All open</span><span class="ar">كلها مفتوحة</span></td><td class="n">7.66</td><td class="n">3.22</td><td class="n">4.44</td><td class="n">18.6</td></tr>
+        <tr class="hi"><td><span class="en">Centre closed</span><span class="ar">المركز مغلق</span></td><td class="n">8.17</td><td class="n">3.28</td><td class="n">4.88</td><td class="n">19.2</td></tr>
+      </table>
+      <p class="cap"><span class="en">5×5, 60 trips, none starting or ending at (2,2). Detours add little driving; most of the extra time is waiting.</span><span class="ar">مدينة 5×5، 60 رحلة لا تبدأ ولا تنتهي عند (2,2). الالتفاف يضيف قيادة قليلة، ومعظم الوقت الإضافي انتظار.</span></p>
+    </div>
+  </div>
+  <footer class="sf"><span>TrafficSim</span><span class="pg"></span></footer>
+</section>
+
+<!-- 11 ARCHITECTURE -->
+<section class="slide">
+  <header class="sh"><p class="kicker"><span class="en">Part 3 · The web app</span><span class="ar">الجزء الثالث · تطبيق الويب</span></p>
+    <h2><span class="en">Web architecture: the engine stays untouched</span><span class="ar">بنية تطبيق الويب: المحرك يبقى كما هو</span></h2></header>
+  <div class="body">
+    <figure class="fig" style="flex:0 0 63%">
+      <img src="{{IMG:fig2}}" alt="Figure 2: browsers (React 19, zustand, React Three Fiber, LiveClient, REST client) talk over HTTPS/WSS through the Railway edge to one FastAPI process (main.py, live.py LiveRoom, simulation.py, engine.py, validation, presets, scenarios), which imports and calls the original engine modules unchanged.">
+      <figcaption><span class="en">Figure 2 — System architecture</span><span class="ar">الشكل 2 — بنية النظام</span></figcaption>
+    </figure>
+    <div class="col">
+      <ul class="b sm en">
+        <li><code>engine.py</code> <b>imports</b> the original modules; the web never edits them (25/25 files identical by SHA-256).</li>
+        <li><b>Backend</b>: FastAPI, Uvicorn, Pydantic 2 — REST for private sandboxes, WebSocket for the live city.</li>
+        <li><b>Frontend</b>: React 19.3, TypeScript, Vite, Tailwind, zustand, three.js 0.187 with React Three Fiber.</li>
+        <li class="o"><b>Size</b>: backend 2 829 lines incl. tests; frontend 11 703 lines of TypeScript/TSX.</li>
+      </ul>
+      <ul class="b sm ar">
+        <li>الملف <code>engine.py</code> <b>يستورد</b> وحدات المحرك الأصلية، ولا يعدّلها الويب أبداً (25 من 25 ملفاً متطابقة ببصمة SHA-256).</li>
+        <li><b>الخادم</b>: FastAPI وUvicorn وPydantic 2 — واجهة REST للمدن الخاصة، وWebSocket للمدينة الحية.</li>
+        <li><b>الواجهة</b>: React 19.3 وTypeScript وVite وTailwind وzustand وthree.js 0.187 مع React Three Fiber.</li>
+        <li class="o"><b>الحجم</b>: الخادم 2 829 سطراً مع الاختبارات؛ والواجهة 11 703 سطراً من TypeScript/TSX.</li>
+      </ul>
+    </div>
+  </div>
+  <footer class="sf"><span>TrafficSim</span><span class="pg"></span></footer>
+</section>
+
+<!-- 12 3D CITY -->
+<section class="slide">
+  <header class="sh"><p class="kicker"><span class="en">Part 3 · The web app</span><span class="ar">الجزء الثالث · تطبيق الويب</span></p>
+    <h2><span class="en">The 3D city: every value comes from the engine</span><span class="ar">المدينة ثلاثية الأبعاد: كل قيمة تأتي من المحرك</span></h2></header>
+  <div class="body" style="gap:28px">
+    <div style="flex:1;display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:16px;min-height:0">
+      <figure class="shot"><img src="{{IMG:v2_city}}" alt="Screenshot: the 3D city with crossroads, lights and vehicles."><figcaption><span class="en">City layer</span><span class="ar">طبقة المدينة</span></figcaption></figure>
+      <figure class="shot"><img src="{{IMG:v2_amb}}" alt="Screenshot: presentation mode, an ambulance passing through the city."><figcaption><span class="en">Ambulance (priority vehicle)</span><span class="ar">الإسعاف (مركبة ذات أولوية)</span></figcaption></figure>
+      <figure class="shot"><img src="{{IMG:v2_dij}}" alt="Screenshot: the Dijkstra layer tracing the shortest path step by step."><figcaption><span class="en">Dijkstra trace, step by step</span><span class="ar">تتبّع ديكسترا خطوة بخطوة</span></figcaption></figure>
+      <figure class="shot"><img src="{{IMG:v2_ar}}" alt="Screenshot: the interface in Arabic, right to left."><figcaption><span class="en">Arabic, right to left</span><span class="ar">العربية، من اليمين إلى اليسار</span></figcaption></figure>
+    </div>
+    <div class="col w30">
+      <ul class="b sm en">
+        <li>Layers: City, Heat, Routes, Graph, Dijkstra.</li>
+        <li>Add vehicles, close roads, inspect any light, street or vehicle.</li>
+        <li>Scenarios, including the three console demos, and an eight-step presentation mode.</li>
+        <li class="o">Lite 2D renderer for weak devices; day and night themes.</li>
+        <li class="g">The browser draws what the server sends — nothing is estimated.</li>
+      </ul>
+      <ul class="b sm ar">
+        <li>الطبقات: المدينة، الحرارة، المسارات، المخطط البياني، ديكسترا.</li>
+        <li>إضافة مركبات، وإغلاق طرق، وفحص أي إشارة أو شارع أو مركبة.</li>
+        <li>سيناريوهات منها عروض الطرفية الثلاثة، ووضع عرض من ثماني خطوات.</li>
+        <li class="o">عارض ثنائي الأبعاد خفيف للأجهزة الضعيفة؛ ونمطا النهار والليل.</li>
+        <li class="g">المتصفح يرسم ما يرسله الخادم فقط — لا شيء تقديري.</li>
+      </ul>
+      <p class="cap"><span class="en">Screenshots: local build (<code>web/docs/screenshots/v2</code>).</span><span class="ar">لقطات الشاشة: نسخة محلية (<code>web/docs/screenshots/v2</code>).</span></p>
+    </div>
+  </div>
+  <footer class="sf"><span>TrafficSim</span><span class="pg"></span></footer>
+</section>
+
+<!-- 13 LIVE CITY A -->
+<section class="slide">
+  <header class="sh"><p class="kicker"><span class="en">Part 3 · The web app</span><span class="ar">الجزء الثالث · تطبيق الويب</span></p>
+    <h2><span class="en">One live city for everyone</span><span class="ar">مدينة حية واحدة للجميع</span></h2></header>
+  <div class="body mid" style="gap:34px">
+    <figure class="fig" style="flex:0 0 62%">
+      <img src="{{IMG:fig5}}" alt="Figure 5: sequence. Guest phone sends action add_vehicle to LiveRoom; server de-duplicates, checks guest limits and validates; calls City.add_vehicle under ENGINE_LOCK; the engine returns the vehicle with a Dijkstra route; server sends ack to the guest, feed and state to other browsers; the clock task calls City.tick every 1/speed seconds and sends the state to everyone.">
+      <figcaption><span class="en">Figure 5 — one guest adds a vehicle, everyone sees it (<code>live.py</code>, <code>live/client.ts</code>)</span><span class="ar">الشكل 5 — ضيف يضيف مركبة، فيراها الجميع (<code>live.py</code>، <code>live/client.ts</code>)</span></figcaption>
+    </figure>
+    <div class="col">
+      <ul class="b sm en">
+        <li>One city per server process; <b>only the server clock</b> moves time.</li>
+        <li>Browsers never compute the simulation: they send <b>intents</b> over WebSocket (“add a vehicle”, “close this road”).</li>
+        <li>The server checks each intent, applies it to the original engine and sends the new state to <b>everyone</b>.</li>
+        <li class="o">Every state carries a <b>version</b>; a browser drops any state older than the one it drew.</li>
+        <li class="g">Reconnect: the <code>welcome</code> message carries the full current state — nothing to replay.</li>
+      </ul>
+      <ul class="b sm ar">
+        <li>مدينة واحدة لكل عملية خادم؛ و<b>ساعة الخادم وحدها</b> تُقدّم الزمن.</li>
+        <li>لا تحسب المتصفحات المحاكاة أبداً: إنها ترسل <b>نوايا</b> عبر WebSocket («أضف مركبة»، «أغلق هذا الطريق»).</li>
+        <li>يتحقق الخادم من كل نية، ويطبّقها على المحرك الأصلي، ثم يرسل الحالة الجديدة إلى <b>الجميع</b>.</li>
+        <li class="o">تحمل كل حالة <b>رقم إصدار</b>؛ ويتجاهل المتصفح أي حالة أقدم من التي رسمها.</li>
+        <li class="g">عند إعادة الاتصال: رسالة <code>welcome</code> تحمل الحالة الحالية كاملة — فلا حاجة لإعادة أي شيء.</li>
+      </ul>
+    </div>
+  </div>
+  <footer class="sf"><span>TrafficSim</span><span class="pg"></span></footer>
+</section>
+
+<!-- 14 LIVE CITY B -->
+<section class="slide">
+  <header class="sh"><p class="kicker"><span class="en">Part 3 · The web app</span><span class="ar">الجزء الثالث · تطبيق الويب</span></p>
+    <h2><span class="en">Live city: duplicates, permissions and limits</span><span class="ar">المدينة الحية: التكرار والصلاحيات والحدود</span></h2></header>
+  <div class="body" style="flex-direction:column;gap:16px">
+      {{CODE:web/backend/app/live.py:376-380}}
+      <p class="cap"><span class="en">A retried action keeps its <b>id</b>: it gets the stored answer and is <b>applied once</b> (tested in production).</span><span class="ar">الإجراء المُعاد يحتفظ <b>بمعرّفه</b>: فيتلقى الرد المحفوظ و<b>يُطبَّق مرة واحدة</b> (اختُبر في الإنتاج).</span></p>
+      <div style="display:flex;gap:22px;flex:1;min-height:0">
+        <div class="col" style="flex:1"><div class="card" style="padding:18px 22px;flex:1">
+        <h3><span class="en">Permissions</span><span class="ar">الصلاحيات</span></h3>
+        <ul class="b sm en"><li><b>Host</b> (secret key in <code>TRAFFICSIM_HOST_KEY</code>): pause, speed, step, reset, new city, street and light settings, reopen all.</li><li class="o"><b>Guests</b>: add vehicles and close or reopen roads (within limits); host actions are refused with <code>not_host</code>.</li><li>The REST API can only <b>read</b> the live city.</li></ul>
+        <ul class="b sm ar"><li><b>المضيف</b> (بمفتاح سري في <code>TRAFFICSIM_HOST_KEY</code>): الإيقاف، السرعة، خطوة، إعادة الضبط، مدينة جديدة، إعدادات الشوارع والإشارات، فتح كل الطرق.</li><li class="o"><b>الضيوف</b>: إضافة مركبات وإغلاق الطرق أو فتحها (ضمن حدود)؛ وتُرفض إجراءات المضيف برسالة <code>not_host</code>.</li><li>واجهة REST تستطيع <b>قراءة</b> المدينة الحية فقط.</li></ul>
+      </div></div>
+        <div class="col" style="flex:1"><div class="card" style="padding:14px 22px;flex:1">
+        <h3><span class="en">Limits enforced by the server</span><span class="ar">حدود يفرضها الخادم</span></h3>
+        <table class="tbl sm" style="margin-top:4px">
+          <tr><td><span class="en">People in the room</span><span class="ar">الأشخاص في الغرفة</span></td><td class="n">150</td></tr>
+          <tr><td><span class="en">Connections per IP address</span><span class="ar">الاتصالات لكل عنوان IP</span></td><td class="n">12</td></tr>
+          <tr><td><span class="en">Active vehicles in the city</span><span class="ar">المركبات النشطة في المدينة</span></td><td class="n">120</td></tr>
+          <tr><td><span class="en">Vehicles per guest</span><span class="ar">المركبات لكل ضيف</span></td><td class="n">6</td></tr>
+          <tr><td><span class="en">Time between two vehicles (guest)</span><span class="ar">الفاصل بين مركبتين (ضيف)</span></td><td class="n">1.5 s</td></tr>
+          <tr><td><span class="en">Roads closed by guests at once</span><span class="ar">الطرق التي يغلقها الضيوف معاً</span></td><td class="n">3</td></tr>
+        </table>
+      </div></div>
+        <div class="col" style="flex:1"><figure class="shot" style="flex:1;min-height:0"><img style="flex:1;min-height:0;object-fit:contain;background:#F3F4F7" src="{{IMG:prod_desktop}}" alt="Screenshot from production: desktop, Arabic interface, live panel with presence and the activity feed."><figcaption><span class="en">Production: desktop, Arabic, live panel</span><span class="ar">الإنتاج: حاسوب مكتبي، بالعربية، لوحة المدينة الحية</span></figcaption></figure>
+          <p class="cap"><span class="en">State lives in memory only, on 1 replica with 1 worker: a restart gives a fresh city and browsers reconnect by themselves. Not load-tested at 150 people.</span><span class="ar">الحالة في الذاكرة فقط، على نسخة واحدة بعامل واحد: إعادة التشغيل تعطي مدينة جديدة، وتعيد المتصفحات الاتصال تلقائياً. لم يُجرَ اختبار تحمّل بـ 150 شخصاً.</span></p></div>
+      </div>
+  </div>
+  <footer class="sf"><span>TrafficSim</span><span class="pg"></span></footer>
+</section>
+
+<!-- 14 DEPLOYMENT -->
+<section class="slide">
+  <header class="sh"><p class="kicker"><span class="en">Part 3 · The web app</span><span class="ar">الجزء الثالث · تطبيق الويب</span></p>
+    <h2><span class="en">Deployment and production verification</span><span class="ar">النشر والتحقق في بيئة الإنتاج</span></h2></header>
+  <div class="body" style="gap:30px">
+    <div class="col">
+      <div class="stats" style="grid-template-columns:repeat(3,1fr)">
+        <div class="stat g"><span class="v">16/16</span><span class="k"><span class="en">production multi-client checks passed</span><span class="ar">فحصاً ناجحاً بعدة عملاء في الإنتاج</span></span></div>
+        <div class="stat c"><span class="v">701<small>ms</small></span><span class="k"><span class="en">join, median of 8 clients at once (max 749)</span><span class="ar">الانضمام، وسيط 8 عملاء معاً (الأقصى 749)</span></span></div>
+        <div class="stat c"><span class="v">91<small>ms</small></span><span class="k"><span class="en">action acknowledged</span><span class="ar">تأكيد استلام الإجراء</span></span></div>
+        <div class="stat c"><span class="v">100<small>ms</small></span><span class="k"><span class="en">new vehicle seen by the 7 others, median (max 103)</span><span class="ar">ظهور المركبة لدى السبعة الآخرين، الوسيط (الأقصى 103)</span></span></div>
+        <div class="stat o"><span class="v">439<small>ms</small></span><span class="k"><span class="en">reconnect after a drop, newer state</span><span class="ar">إعادة الاتصال بعد الانقطاع، بحالة أحدث</span></span></div>
+        <div class="stat r"><span class="v">403</span><span class="k"><span class="en">foreign Origin refused</span><span class="ar">رفض مصدر (Origin) أجنبي</span></span></div>
+      </div>
+      <ul class="b sm en">
+        <li><b>Railway</b>: Docker build from <code>web/Dockerfile</code>, 1 replica, region europe-west4.</li>
+        <li><b>HTTPS</b>: Let's Encrypt certificate for <code>*.up.railway.app</code>; plain HTTP answers 301 to HTTPS; WebSocket over <code>wss://</code>.</li>
+        <li class="o">Also checked: guest reset → <code>not_host</code>; second add within 1.5 s → <code>slow_down</code>; host step acknowledged in 82 ms; 5 state broadcasts in 5 s.</li>
+      </ul>
+      <ul class="b sm ar">
+        <li><b>Railway</b>: بناء Docker من <code>web/Dockerfile</code>، نسخة واحدة، منطقة europe-west4.</li>
+        <li><b>HTTPS</b>: شهادة Let's Encrypt للنطاق <code>*.up.railway.app</code>؛ وطلب HTTP العادي يُحوَّل (301) إلى HTTPS؛ وWebSocket عبر <code>wss://</code>.</li>
+        <li class="o">فُحص أيضاً: إعادة الضبط من ضيف ← <code>not_host</code>؛ إضافة ثانية خلال 1.5 ثانية ← <code>slow_down</code>؛ خطوة المضيف أُكّدت في <span dir="ltr">82 ms</span>؛ 5 بثّات للحالة في 5 ثوانٍ.</li>
+      </ul>
+    </div>
+    <div class="col w35">
+      <figure class="shot" style="flex:0 1 auto;min-height:0"><img style="max-height:600px;object-fit:contain;background:#1E1E1E" src="{{IMG:prod_phone}}" alt="Screenshot from production: two phone-size views side by side, both connected to the live city, showing the same minute."><figcaption><span class="en">Production: two phone views, same minute</span><span class="ar">الإنتاج: شاشتا هاتف، الدقيقة نفسها</span></figcaption></figure>
+      
+      <p class="cap"><span class="en">Measured on 11 December 2026 from one location; not guarantees.</span><span class="ar">قيست في 11 كانون الأول 2026 من موقع واحد؛ وليست ضمانات.</span></p>
+    </div>
+  </div>
+  <footer class="sf"><span>TrafficSim</span><span class="pg"></span></footer>
+</section>
+
+<!-- 15 ENGINE AUDIT -->
+<section class="slide">
+  <header class="sh"><p class="kicker"><span class="en">Part 4 · Honest limitations</span><span class="ar">الجزء الرابع · حدود العمل بصراحة</span></p>
+    <h2><span class="en">Engine audit: documented, not fixed</span><span class="ar">تدقيق المحرك: موثَّق، دون تعديل</span></h2></header>
+  <div class="body" style="flex-direction:column;gap:16px">
+    <p class="lead en" style="font-size:23px">The brief requires the original engine to stay exactly as it is, so each finding was reproduced with a script and documented in <code>ENGINE-AUDIT.md</code>.</p>
+    <p class="lead ar" style="font-size:23px">يشترط المشروع بقاء المحرك الأصلي كما هو تماماً، لذا أُعيد إنتاج كل ملاحظة ببرنامج قصير ووُثّقت في <code>ENGINE-AUDIT.md</code>.</p>
+    <table class="tbl lg" aria-label="Engine audit findings A1 to A8">
+      <tr><th style="width:70px">#</th><th style="width:170px"><span class="en">Type</span><span class="ar">النوع</span></th><th><span class="en">Finding</span><span class="ar">الملاحظة</span></th></tr>
+      <tr><td><b>A1</b></td><td><span class="tag res"><span class="en">Resource</span><span class="ar">موارد</span></span></td><td><span class="en">Arrived vehicles are never removed from the register; the live city renews itself at 2000.</span><span class="ar">لا تُحذف المركبات الواصلة من السجل أبداً؛ والمدينة الحية تتجدد عند 2000 مركبة.</span></td></tr>
+      <tr><td><b>A2</b></td><td><span class="tag lim"><span class="en">Limitation</span><span class="ar">قيد</span></span></td><td><span class="en">A later ambulance overtakes an earlier one at the same light (last-in-first-out among priority vehicles).</span><span class="ar">سيارة الإسعاف اللاحقة تتقدم على السابقة عند الإشارة نفسها (آخر من يدخل أول من يخرج بين مركبات الأولوية).</span></td></tr>
+      <tr><td><b>A3</b></td><td><span class="tag lim"><span class="en">Limitation</span><span class="ar">قيد</span></span></td><td><span class="en">A front vehicle with no open route blocks the whole queue behind it until a route reopens.</span><span class="ar">المركبة الأمامية التي لا تجد مساراً مفتوحاً تحجز الطابور كله خلفها حتى يُفتح مسار.</span></td></tr>
+      <tr><td><b>A4</b></td><td><span class="tag des"><span class="en">Design note</span><span class="ar">ملاحظة تصميم</span></span></td><td><span class="en">Vehicles already on a street that is closed finish driving it.</span><span class="ar">المركبات الموجودة على شارع أُغلق تُكمل قيادتها عليه.</span></td></tr>
+      <tr><td><b>A5</b></td><td><span class="tag des"><span class="en">Design note</span><span class="ar">ملاحظة تصميم</span></span></td><td><span class="en">One all-red minute every 9 minutes (green 3 + yellow 1 &lt; red 5).</span><span class="ar">دقيقة حمراء في كل الاتجاهات كل 9 دقائق (أخضر 3 + أصفر 1 أقل من أحمر 5).</span></td></tr>
+      <tr><td><b>A6</b></td><td><span class="tag des"><span class="en">Design note</span><span class="ar">ملاحظة تصميم</span></span></td><td><span class="en">Yellow releases <code>flow // 2</code>: with flow 1 a yellow light releases nothing.</span><span class="ar">الأصفر يُطلق <code>flow // 2</code>: فإذا كان التدفق 1 لا يُطلق الأصفر أي مركبة.</span></td></tr>
+      <tr><td><b>A7</b></td><td><span class="tag des"><span class="en">Design note</span><span class="ar">ملاحظة تصميم</span></span></td><td><span class="en">Dijkstra weights are travel time only: the shortest driving route, not always the fastest trip.</span><span class="ar">أوزان ديكسترا هي زمن القطع فقط: أقصر مسار قيادة، وليس دائماً أسرع رحلة.</span></td></tr>
+      <tr><td><b>A8</b></td><td><span class="tag des"><span class="en">Design note</span><span class="ar">ملاحظة تصميم</span></span></td><td><span class="en">Fixed tick order: no vehicle can cross two streets in one minute.</span><span class="ar">ترتيب ثابت للخطوة: لا تعبر أي مركبة شارعين في دقيقة واحدة.</span></td></tr>
+    </table>
+  </div>
+  <footer class="sf"><span>TrafficSim</span><span class="pg"></span></footer>
+</section>
+
+<!-- 16 TESTING -->
+<section class="slide">
+  <header class="sh"><p class="kicker"><span class="en">Part 4 · Quality</span><span class="ar">الجزء الرابع · الجودة</span></p>
+    <h2><span class="en">Testing summary</span><span class="ar">ملخص الاختبارات</span></h2></header>
+  <div class="body" style="flex-direction:column;gap:28px;justify-content:center">
+    <div class="stats big" style="grid-template-columns:repeat(4,1fr)">
+      <div class="stat g"><span class="v">59</span><span class="k"><span class="en"><b>Original engine</b><br><code>unittest</code> — all OK</span><span class="ar"><b>المحرك الأصلي</b><br><code>unittest</code> — جميعها ناجحة</span></span></div>
+      <div class="stat c"><span class="v">48</span><span class="k"><span class="en"><b>Backend</b><br><code>pytest</code> passed (41 test functions)</span><span class="ar"><b>الخادم</b><br><code>pytest</code> ناجحة (41 دالة اختبار)</span></span></div>
+      <div class="stat o"><span class="v">11</span><span class="k"><span class="en"><b>Frontend</b><br><code>vitest</code> passed; <code>tsc -b</code> clean</span><span class="ar"><b>الواجهة</b><br><code>vitest</code> ناجحة؛ و<code>tsc -b</code> بلا أخطاء</span></span></div>
+      <div class="stat r"><span class="v">16/16</span><span class="k"><span class="en"><b>Production</b><br>multi-client checks on the public URL</span><span class="ar"><b>الإنتاج</b><br>فحوص بعدة عملاء على الرابط العام</span></span></div>
+    </div>
+    <div style="display:flex;gap:28px">
+      <div class="card" style="flex:1"><h3><span class="en">The original is unchanged</span><span class="ar">الأصل لم يتغير</span></h3>
+        <p class="lead en" style="font-size:22px">25 files compared by SHA-256 before and after the web work: <b>25/25 identical</b>. The 59 tests pass before and after.</p>
+        <p class="lead ar" style="font-size:22px">قورنت 25 ملفاً ببصمة SHA-256 قبل العمل على الويب وبعده: <b>25 من 25 متطابقة</b>. والاختبارات الـ 59 ناجحة قبل ذلك وبعده.</p></div>
+      <div class="card" style="flex:1"><h3><span class="en">What the live tests cover</span><span class="ar">ما تغطيه اختبارات المدينة الحية</span></h3>
+        <p class="lead en" style="font-size:22px"><code>test_live.py</code> (13): join, broadcast to others, de-duplication, host-only actions, invalid input, rate limits, foreign origin.</p>
+        <p class="lead ar" style="font-size:22px"><code>test_live.py</code> (13): الانضمام، والبث للآخرين، ومنع التكرار، وإجراءات المضيف فقط، والمدخلات غير الصحيحة، وحدود المعدّل، والمصدر الأجنبي.</p></div>
+    </div>
+    <p class="cap"><span class="en">All run on 11 December 2026.</span><span class="ar">نُفّذت جميعها في 11 كانون الأول 2026.</span></p>
+  </div>
+  <footer class="sf"><span>TrafficSim</span><span class="pg"></span></footer>
+</section>
+
+<!-- 17 LIVE DEMO -->
+<section class="slide" id="demo">
+  <header class="sh"><p class="kicker"><span class="en">Live demo</span><span class="ar">عرض حي</span></p>
+    <h2><span class="en">Join the city now</span><span class="ar">انضمّوا إلى المدينة الآن</span></h2></header>
+  <div class="body" style="gap:56px">
+    <div class="qrwrap">
+      <img src="{{IMG:qr}}" alt="QR code that opens https://trafficsim-web-production.up.railway.app/?join">
+      <div class="url">trafficsim-web-production.up.railway.app/?join</div>
+    </div>
+    <div class="col" style="gap:26px">
+      <ol class="steps en"><li>Scan the code with your phone camera.</li><li>You join the same city as everyone in the room.</li><li>Send a car or close a road — all screens update.</li></ol>
+      <ol class="steps ar"><li>امسح الرمز بكاميرا الهاتف.</li><li>تنضم إلى المدينة نفسها مع كل من في القاعة.</li><li>أرسل سيارة أو أغلق طريقاً — فتتحدّث كل الشاشات.</li></ol>
+      <p class="livemsg printonly"><span class="en">During the talk this panel shows, live from <code>/api/live</code>, how many people are online, the simulated minute and the room name.</span><span class="ar">أثناء العرض تُظهر هذه اللوحة مباشرةً من <code>/api/live</code> عدد المتصلين ودقيقة المحاكاة واسم الغرفة.</span></p>
+      <div class="live" id="live" aria-live="polite">
+        <div style="font-size:20px;font-weight:700"><span class="dot"></span><span id="liveState"><span class="en">Connecting to the live city…</span><span class="ar">جارٍ الاتصال بالمدينة الحية…</span></span></div>
+        <div class="row">
+          <div class="stat g"><span class="v" id="liveOnline">—</span><span class="k"><span class="en">online now</span><span class="ar">متصل الآن</span></span></div>
+          <div class="stat c"><span class="v" id="liveMinute">—</span><span class="k"><span class="en">simulated minute</span><span class="ar">دقيقة المحاكاة</span></span></div>
+        </div>
+        <div class="livemsg"><span class="en">Room:</span><span class="ar">الغرفة:</span> <b id="liveRoom" dir="ltr">—</b></div>
+        <div class="livemsg" id="liveNote"></div>
+      </div>
+    </div>
+  </div>
+  <footer class="sf"><span>TrafficSim</span><span class="pg"></span></footer>
+</section>
+
+<!-- 18 CONCLUSION -->
+<section class="slide">
+  <header class="sh"><p class="kicker"><span class="en">Conclusion</span><span class="ar">الخاتمة</span></p>
+    <h2><span class="en">Conclusion and future work</span><span class="ar">الخلاصة والعمل المستقبلي</span></h2></header>
+  <div class="body">
+    <div class="col">
+      <h3 style="margin:0;font-size:27px;color:var(--green)"><span class="en">What we achieved</span><span class="ar">ما أنجزناه</span></h3>
+      <ul class="b en">
+        <li class="g">A complete grid-city simulator: lights as state machines, queues, Dijkstra routing, ambulances, roadworks — standard library only, 59 tests.</li>
+        <li class="g">A bilingual web app and a shared live city that wrap the engine <b>without changing it</b>, verified in production (16/16).</li>
+        <li class="g">Measured results: under load, waiting grows while driving stays flat; ambulances wait about a fifth as long.</li>
+      </ul>
+      <ul class="b ar">
+        <li class="g">محاكٍ كامل لمدينة شبكية: إشارات كآلات حالات، وطوابير، وتوجيه بديكسترا، وإسعاف، وأعمال طرق — بالمكتبة القياسية فقط، مع 59 اختباراً.</li>
+        <li class="g">تطبيق ويب ثنائي اللغة ومدينة حية مشتركة يغلّفان المحرك <b>دون تغييره</b>، وتم التحقق منهما في الإنتاج (16 من 16).</li>
+        <li class="g">نتائج مقيسة: مع ازدياد الحمل يزداد الانتظار ويبقى زمن القيادة ثابتاً؛ وينتظر الإسعاف نحو خُمس زمن انتظار غيره.</li>
+      </ul>
+    </div>
+    <div class="col">
+      <h3 style="margin:0;font-size:27px;color:var(--orange)"><span class="en">Future work</span><span class="ar">العمل المستقبلي</span></h3>
+      <ul class="b en">
+        <li class="o">Routing that counts expected waiting at lights, not only travel time (A7).</li>
+        <li class="o">A new engine version: remove arrived vehicles, first-come order among ambulances, no head-of-line blocking (A1–A3).</li>
+        <li class="o">A shared state store (e.g. Redis) so the live city can run on more than one replica.</li>
+        <li class="o">Load-test the room at its full limit of 150 people (tested with 8–12 clients so far).</li>
+      </ul>
+      <ul class="b ar">
+        <li class="o">توجيه يحسب الانتظار المتوقع عند الإشارات، لا زمن القطع فقط (A7).</li>
+        <li class="o">إصدار جديد من المحرك: حذف المركبات الواصلة، وترتيب حسب الأسبقية بين سيارات الإسعاف، ومنع حجز الطابور (A1 إلى A3).</li>
+        <li class="o">مخزن حالة مشترك (مثل Redis) لتعمل المدينة الحية على أكثر من نسخة.</li>
+        <li class="o">اختبار تحمّل الغرفة بحدّها الكامل 150 شخصاً (اختُبرت حتى الآن بـ 8 إلى 12 عميلاً).</li>
+      </ul>
+    </div>
+  </div>
+  <footer class="sf"><span>TrafficSim</span><span class="pg"></span></footer>
+</section>
+
+<!-- 19 THANK YOU -->
+<section class="slide closing">
+  <div class="body" style="flex-direction:column;justify-content:center;gap:30px">
+    <div class="lights" aria-hidden="true"><i style="background:var(--green)"></i><i style="background:var(--amber)"></i><i style="background:var(--red)"></i></div>
+    <h2><span class="en">Thank you</span><span class="ar">شكراً لكم</span></h2>
+    <p class="lead en" style="font-size:36px">Questions are welcome.</p>
+    <p class="lead ar" style="font-size:36px">يسعدنا الإجابة عن أسئلتكم.</p>
+    <dl style="display:grid;grid-template-columns:auto 1fr;gap:12px 26px;font-size:24px;margin:20px 0 0">
+      <dt style="color:#9AA4BF"><span class="en">Live app</span><span class="ar">التطبيق الحي</span></dt><dd style="margin:0" class="mono" dir="ltr">https://trafficsim-web-production.up.railway.app</dd>
+      <dt style="color:#9AA4BF"><span class="en">Source code</span><span class="ar">الشيفرة المصدرية</span></dt><dd style="margin:0" class="mono" dir="ltr">https://github.com/mohammadNafia/TrafficSim-</dd>
+    </dl>
+    <p class="lead en" style="font-size:22px">Mohammed Nafea Nadhem · Mohammed Baqir · Karrar Ahmed Obais · Mustafa Lazim Saiwan — Supervisor: Dr. Maher</p>
+    <p class="lead ar" style="font-size:22px">محمد نافع ناظم · محمد باقر · كرار احمد عبيس · مصطفى لازم صيوان — المشرف: د. ماهر</p>
+  </div>
+  <footer class="sf"><span><span class="en">Al-Nahrain University · College of Engineering</span><span class="ar">جامعة النهرين · كلية الهندسة</span></span><span class="pg"></span></footer>
+</section>
+
+</main>
+</div>
+
+<div id="pside" aria-label="Presenter view">
+  <div class="lbl"><span class="en">Elapsed</span><span class="ar">الوقت المنقضي</span></div>
+  <div class="clock" id="pclock">00:00</div>
+  <div class="lbl"><span class="en">Next slide</span><span class="ar">الشريحة التالية</span></div>
+  <div class="nextbox" id="pnext"></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+    <button type="button" data-act="prev">◀</button><button type="button" data-act="next">▶</button>
+    <button type="button" data-act="lang">EN / ع</button><button type="button" data-act="reset">⏱ 0</button>
+  </div>
+</div>
+
+<div id="ui" role="toolbar" aria-label="Presentation controls">
+  <button type="button" id="bLang" title="Language (L)">العربية</button>
+  <button type="button" id="bNotes" title="Speaker notes (N)">Notes</button>
+  <button type="button" id="bPres" title="Presenter window (P)">Presenter</button>
+  <button type="button" id="bFull" title="Fullscreen (F)">Fullscreen</button>
+  <button type="button" id="bHelp" title="Keys (?)">?</button>
+</div>
+<div id="progress" aria-hidden="true"></div>
+<aside id="notes" aria-label="Speaker notes"></aside>
+<div id="help" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts"><div class="box">
+  <div class="en"><b>Keys</b><br><kbd>→</kbd> <kbd>Space</kbd> <kbd>PageDown</kbd> next · <kbd>←</kbd> <kbd>PageUp</kbd> previous · <kbd>Home</kbd>/<kbd>End</kbd> first/last<br><kbd>L</kbd> English/Arabic · <kbd>N</kbd> notes · <kbd>P</kbd> presenter window · <kbd>F</kbd> fullscreen · <kbd>?</kbd> this help<br>Click the right part of a slide for next, the left part for previous; swipe on touch screens. <code>#5</code> in the address opens slide 5.</div>
+  <div class="ar"><b>المفاتيح</b><br><kbd>→</kbd> <kbd>Space</kbd> <kbd>PageDown</kbd> التالي · <kbd>←</kbd> <kbd>PageUp</kbd> السابق · <kbd>Home</kbd>/<kbd>End</kbd> الأولى/الأخيرة<br><kbd>L</kbd> العربية/الإنجليزية · <kbd>N</kbd> الملاحظات · <kbd>P</kbd> نافذة المقدّم · <kbd>F</kbd> ملء الشاشة · <kbd>?</kbd> هذه المساعدة<br>انقر الجزء الأيمن من الشريحة للتالي والأيسر للسابق، أو اسحب على الشاشات اللمسية. <code>#5</code> في العنوان يفتح الشريحة 5.</div>
+</div></div>
+
+<script>
+(function () {
+  "use strict";
+  var STUDENTS = {
+    en: ["Mohammed Nafea Nadhem", "Mohammed Baqir", "Karrar Ahmed Obais", "Mustafa Lazim Saiwan"],
+    ar: ["محمد نافع ناظم", "محمد باقر", "كرار احمد عبيس", "مصطفى لازم صيوان"]
+  };
+  // Speaker rotation: blocks of consecutive slides per student (index into STUDENTS).
+  var SPEAKER = [0, 0, 0, 0, 1, 1, 1, 1, 2, 2, 2, 2, 3, 3, 3, 3, 2, 3, 1, 0];
+  var NOTES = [
+    { en: ["Greet the committee; introduce the four of us and Dr. Maher.",
+           "One sentence: TrafficSim simulates traffic in a grid city — lights, one-way streets, ambulances, roadworks.",
+           "We started from a Python console engine and kept it unchanged; then we built a web app and a shared live city.",
+           "Tell the audience: near the end everyone can join the live city with their phone."],
+      ar: ["رحّب باللجنة، وعرّف بأعضاء الفريق الأربعة وبالمشرف د. ماهر.",
+           "جملة واحدة: TrafficSim يحاكي المرور في مدينة شبكية — إشارات، شوارع باتجاه واحد، إسعاف، أعمال طرق.",
+           "بدأنا من محرك بايثون للطرفية وأبقيناه دون تغيير، ثم بنينا تطبيق ويب ومدينة حية مشتركة.",
+           "أخبر الحضور: في نهاية العرض يستطيع الجميع الانضمام إلى المدينة الحية بهواتفهم."] },
+    { en: ["Traffic results from many interacting rules; we want to see and measure them, not guess.",
+           "Walk through the five goals from top to bottom.",
+           "Stress the constraint: the original engine must not change — everything new is built around it.",
+           "Each goal returns later as a slide with evidence."],
+      ar: ["المرور نتيجة قواعد كثيرة متداخلة؛ نريد رؤيتها وقياسها لا تخمينها.",
+           "اشرح الأهداف الخمسة من الأعلى إلى الأسفل.",
+           "أكّد القيد: يجب ألا يتغير المحرك الأصلي — وكل ما هو جديد بُني حوله.",
+           "كل هدف سيعود لاحقاً في شريحة مع الدليل."] },
+    { en: ["13 modules, 2 733 lines, 59 unit tests, no external packages.",
+           "Blue bars are the model; orange bars are the console interface and translations.",
+           "texts.py is the largest file because every message exists in English and Arabic.",
+           "Two ways to use it: numbered menus, or the advanced command mode."],
+      ar: ["13 وحدة، 2 733 سطراً، 59 اختبار وحدة، بلا حزم خارجية.",
+           "الأشرطة الزرقاء هي النموذج، والبرتقالية هي واجهة الطرفية والترجمات.",
+           "الملف texts.py هو الأكبر لأن كل رسالة موجودة بالعربية والإنجليزية.",
+           "طريقتان للاستخدام: قوائم مرقّمة، أو وضع الأوامر المتقدّم."] },
+    { en: ["Point at the drawing: crossroads, two one-way streets between neighbours, (0,0) top-left.",
+           "Read the four defaults from city.py lines 11 to 14.",
+           "Each light has its own queue; a new vehicle waits at the light opposite its first move.",
+           "Ambulances go to the front and may pass on red if the next street has room.",
+           "Closing a road replans the routes of all vehicles."],
+      ar: ["أشر إلى الرسم: التقاطعات، وشارعان باتجاه واحد بين كل متجاورين، و(0,0) في الأعلى يساراً.",
+           "اقرأ القيم الافتراضية الأربع من city.py في الأسطر 11 إلى 14.",
+           "لكل إشارة طابورها؛ والمركبة الجديدة تنتظر عند الإشارة المقابلة لحركتها الأولى.",
+           "الإسعاف يتقدّم إلى مقدمة الطابور ويمكنه العبور عند الأحمر إذا كان في الشارع التالي متّسع.",
+           "إغلاق طريق يعيد تخطيط مسارات جميع المركبات."] },
+    { en: ["Three states, fixed durations: green 3, yellow 1, red 5 minutes.",
+           "release_limit: green releases the flow, yellow half of it rounded down, red none.",
+           "Read the table: North/South and East/West alternate.",
+           "Because 3 + 1 is less than 5, minutes 9, 18, … are red everywhere — like an all-red clearance interval."],
+      ar: ["ثلاث حالات بمدد ثابتة: أخضر 3، أصفر 1، أحمر 5 دقائق.",
+           "الدالة release_limit: الأخضر يُطلق التدفق كاملاً، والأصفر نصفه مقرّباً للأسفل، والأحمر لا شيء.",
+           "اقرأ الجدول: الشمال/الجنوب والشرق/الغرب يتناوبان.",
+           "لأن 3 + 1 أقل من 5، فالدقائق 9 و18 … حمراء في كل الاتجاهات — مثل فترة إخلاء شاملة."] },
+    { en: ["One tick is one minute; the order is fixed.",
+           "Count first, then lights, then streets, then releases.",
+           "Nothing is lost: a full street or queue just holds vehicles.",
+           "Consequence: a vehicle cannot cross two streets in the same minute."],
+      ar: ["الخطوة الواحدة دقيقة واحدة، وترتيبها ثابت.",
+           "العدّ أولاً، ثم الإشارات، ثم الشوارع، ثم الإطلاق.",
+           "لا يضيع شيء: الشارع أو الطابور الممتلئ يحتجز المركبات فقط.",
+           "النتيجة: لا تستطيع مركبة عبور شارعين في الدقيقة نفسها."] },
+    { en: ["This code is copied verbatim from shortest_path.py, lines 28 to 46.",
+           "heapq always returns the smallest distance; old entries are skipped with the visited set.",
+           "Closed streets are skipped, so roadworks change the route automatically.",
+           "E4: from 0.105 ms on 5×5 to about 10 ms on 40×40 — fast enough to replan every vehicle.",
+           "Be honest: the weight ignores waiting at lights (audit A7)."],
+      ar: ["هذه الشيفرة منقولة حرفياً من shortest_path.py، الأسطر 28 إلى 46.",
+           "heapq تعيد دائماً أصغر مسافة، وتُتجاوز المدخلات القديمة بمجموعة visited.",
+           "تُتجاوز الشوارع المغلقة، فتغيّر أعمال الطرق المسار تلقائياً.",
+           "التجربة E4: من 0.105 ms في 5×5 إلى نحو 10 ms في 40×40 — سريع بما يكفي لإعادة تخطيط كل المركبات.",
+           "كن صريحاً: الوزن لا يشمل الانتظار عند الإشارات (التدقيق A7)."] },
+    { en: ["City is the root: it owns crossroads, streets and the vehicle register.",
+           "Each Crossroad has exactly four TrafficLights; each light holds a queue of vehicles.",
+           "Street holds VehicleOnStreet entries with the minutes left.",
+           "Routing is a plain function, so it can be tested on its own."],
+      ar: ["الصنف City هو الجذر: يملك التقاطعات والشوارع وسجل المركبات.",
+           "لكل تقاطع أربع إشارات بالضبط، ولكل إشارة طابور مركبات.",
+           "الشارع يحمل عناصر VehicleOnStreet مع الدقائق المتبقية.",
+           "التوجيه دالة مستقلة، لذلك يمكن اختبارها وحدها."] },
+    { en: ["Setup: 5×5 city, all trips added at minute 0, five seeds, means.",
+           "Blue (driving) is nearly constant; orange (waiting) grows.",
+           "At 160 vehicles waiting is 68.2 % of the trip.",
+           "Message: in this model congestion means time at lights, not longer routes."],
+      ar: ["الإعداد: مدينة 5×5، كل الرحلات تُضاف في الدقيقة 0، خمس بذور، متوسطات.",
+           "الأزرق (القيادة) شبه ثابت، والبرتقالي (الانتظار) يزداد.",
+           "عند 160 مركبة يصبح الانتظار 68.2 % من الرحلة.",
+           "الرسالة: الازدحام في هذا النموذج وقت عند الإشارات، لا مسارات أطول."] },
+    { en: ["E2: 42 priority and 358 regular vehicles over five seeds.",
+           "Priority vehicles wait 1.00 minute on average, regular ones 4.84.",
+           "E3: closing the four roads around the centre raises the average trip from 7.66 to 8.17 minutes.",
+           "Driving barely changes; most of the extra time is waiting — Dijkstra finds short detours."],
+      ar: ["E2: 42 مركبة ذات أولوية و358 مركبة عادية على خمس بذور.",
+           "تنتظر مركبات الأولوية 1.00 دقيقة في المتوسط، والعادية 4.84.",
+           "E3: إغلاق الطرق الأربعة حول المركز يرفع متوسط الرحلة من 7.66 إلى 8.17 دقيقة.",
+           "القيادة تكاد لا تتغير؛ ومعظم الزيادة انتظار — ديكسترا يجد التفافات قصيرة."] },
+    { en: ["Left to right: browsers, Railway edge, one FastAPI process, the original engine.",
+           "engine.py only imports the original modules; 25 of 25 files are identical by SHA-256.",
+           "REST serves private sandboxes; the WebSocket serves the shared live city.",
+           "Only the server's clock advances the shared city."],
+      ar: ["من اليسار إلى اليمين: المتصفحات، ثم حافة Railway، ثم عملية FastAPI واحدة، ثم المحرك الأصلي.",
+           "engine.py يستورد الوحدات الأصلية فقط؛ و25 من 25 ملفاً متطابقة ببصمة SHA-256.",
+           "واجهة REST تخدم المدن الخاصة، وWebSocket يخدم المدينة الحية المشتركة.",
+           "ساعة الخادم وحدها تُقدّم المدينة المشتركة."] },
+    { en: ["The app opens on a 3D city drawn from the engine's state.",
+           "Layers show the same data in different ways: heat, routes, graph, Dijkstra.",
+           "The ambulance and Dijkstra views connect back to slides 4 and 7.",
+           "Arabic is fully right to left; a Lite 2D mode exists for weak devices."],
+      ar: ["يفتح التطبيق على مدينة ثلاثية الأبعاد مرسومة من حالة المحرك.",
+           "الطبقات تعرض البيانات نفسها بطرق مختلفة: الحرارة، المسارات، المخطط، ديكسترا.",
+           "عرض الإسعاف وعرض ديكسترا يرتبطان بالشريحتين 4 و7.",
+           "العربية من اليمين إلى اليسار بالكامل، ويوجد وضع ثنائي الأبعاد خفيف للأجهزة الضعيفة."] },
+    { en: ["Follow Figure 5 from top to bottom: a guest adds a vehicle, the server checks it and calls the engine.",
+           "The engine plans the route with Dijkstra; the server answers the guest and sends the new state to everyone.",
+           "The clock task ticks the city; browsers only draw what they receive.",
+           "Versions guarantee the city never moves backwards on screen."],
+      ar: ["تتبّع الشكل 5 من الأعلى إلى الأسفل: ضيف يضيف مركبة، فيتحقق الخادم منها ويستدعي المحرك.",
+           "يخطط المحرك المسار بديكسترا، ثم يرد الخادم على الضيف ويرسل الحالة الجديدة إلى الجميع.",
+           "مهمة الساعة تُقدّم المدينة، والمتصفحات ترسم فقط ما تستلمه.",
+           "أرقام الإصدار تضمن ألا تعود المدينة إلى الوراء على الشاشة."] },
+    { en: ["The code is verbatim from live.py, lines 376 to 380: a retried action gets the stored answer.",
+           "So a phone that loses its connection and resends does not add the same car twice.",
+           "Only the host controls time; guests can act, within limits.",
+           "Limits protect the shared city from one person flooding it.",
+           "Honest: memory only, one replica, not load-tested at 150 people."],
+      ar: ["الشيفرة منقولة حرفياً من live.py، الأسطر 376 إلى 380: الإجراء المُعاد يتلقى الرد المحفوظ.",
+           "لذلك فالهاتف الذي ينقطع اتصاله ويعيد الإرسال لا يضيف السيارة نفسها مرتين.",
+           "المضيف وحده يتحكم بالزمن، والضيوف يستطيعون التفاعل ضمن حدود.",
+           "الحدود تحمي المدينة المشتركة من أن يغمرها شخص واحد.",
+           "بصراحة: في الذاكرة فقط، نسخة واحدة، ولم يُجرَ اختبار تحمّل بـ 150 شخصاً."] },
+    { en: ["Deployed on Railway from the Dockerfile, one replica, HTTPS with Let's Encrypt.",
+           "16 of 16 production checks passed with 8 clients plus a host.",
+           "A new vehicle reached the other 7 clients in about 100 ms.",
+           "Security checks: a foreign origin is refused, guests cannot reset, rate limits work.",
+           "These are measurements from one place on one day."],
+      ar: ["النشر على Railway من ملف Dockerfile، بنسخة واحدة، وHTTPS بشهادة Let's Encrypt.",
+           "نجحت 16 من 16 فحصاً في الإنتاج مع 8 عملاء ومضيف.",
+           "وصلت المركبة الجديدة إلى العملاء السبعة الآخرين في نحو 100 ms.",
+           "فحوص الأمان: رفض المصدر الأجنبي، ومنع الضيف من إعادة الضبط، وعمل حدود المعدّل.",
+           "هذه قياسات من مكان واحد في يوم واحد."] },
+    { en: ["We read and tested the engine carefully and found eight points.",
+           "A1 to A3 are real limitations; we documented them because the original must stay unchanged.",
+           "The web app works around A1 by renewing the live city at 2000 vehicles.",
+           "The rest are design notes worth knowing in the defence."],
+      ar: ["قرأنا المحرك واختبرناه بعناية فوجدنا ثماني ملاحظات.",
+           "A1 إلى A3 قيود حقيقية؛ وثّقناها لأن الأصل يجب أن يبقى دون تغيير.",
+           "تطبيق الويب يتعامل مع A1 بتجديد المدينة الحية عند 2000 مركبة.",
+           "الباقي ملاحظات تصميم مفيدة للمناقشة."] },
+    { en: ["Four layers of testing: engine, backend, frontend, production.",
+           "59 engine tests pass before and after the web work.",
+           "48 backend tests include console-to-web parity and the live room.",
+           "The production test is the real proof: 16 of 16."],
+      ar: ["أربع طبقات من الاختبار: المحرك، الخادم، الواجهة، الإنتاج.",
+           "اختبارات المحرك الـ 59 ناجحة قبل العمل على الويب وبعده.",
+           "اختبارات الخادم الـ 48 تشمل التطابق بين الطرفية والويب، وغرفة المدينة الحية.",
+           "اختبار الإنتاج هو الدليل الحقيقي: 16 من 16."] },
+    { en: ["Invite everyone to scan the QR code now.",
+           "Watch the online counter rise — it is read live from the server every 5 seconds.",
+           "Ask someone to send a car; point at it appearing on the big screen.",
+           "If the network fails, show the production screenshots on slides 14 and 15 instead."],
+      ar: ["ادعُ الجميع إلى مسح رمز QR الآن.",
+           "راقبوا عدّاد المتصلين وهو يرتفع — يُقرأ مباشرة من الخادم كل 5 ثوانٍ.",
+           "اطلب من أحد الحضور إرسال سيارة، وأشر إليها وهي تظهر على الشاشة الكبيرة.",
+           "إذا تعطلت الشبكة، اعرض لقطات الإنتاج في الشريحتين 14 و15 بدلاً من ذلك."] },
+    { en: ["Summarise: model, web app, live city, measurements.",
+           "Future work follows directly from the audit and the scaling notes.",
+           "Be clear about what was not done: no load test at 150 people, one replica only."],
+      ar: ["لخّص: النموذج، وتطبيق الويب، والمدينة الحية، والقياسات.",
+           "العمل المستقبلي ينبع مباشرة من التدقيق وملاحظات التوسّع.",
+           "كن واضحاً بشأن ما لم يُنجز: لا اختبار تحمّل بـ 150 شخصاً، ونسخة واحدة فقط."] },
+    { en: ["Thank the committee and Dr. Maher.",
+           "Invite questions; each of us answers questions on the part we presented.",
+           "Keep the live city open in another tab for follow-up questions."],
+      ar: ["اشكر اللجنة والدكتور ماهر.",
+           "ادعُ إلى الأسئلة؛ يجيب كل منا عن الجزء الذي قدّمه.",
+           "أبقِ المدينة الحية مفتوحة في تبويب آخر للأسئلة اللاحقة."] }
+  ];
+  var LIVE_URL = "https://trafficsim-web-production.up.railway.app/api/live";
+
+  var root = document.documentElement;
+  var slides = Array.prototype.slice.call(document.querySelectorAll("#stage > .slide"));
+  var N = slides.length;
+  var cur = 0;
+  var params = new URLSearchParams(location.search);
+  var isPresenter = params.has("presenter");
+  var lang = params.get("lang") || safeGet("ts-pres-lang") || "en";
+  if (lang !== "ar") lang = "en";
+  var channel = null, presWin = null, applyingRemote = false;
+  try { channel = new BroadcastChannel("trafficsim-presentation"); } catch (e) { channel = null; }
+
+  function safeGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function safeSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+
+  slides.forEach(function (s, i) {
+    var pg = s.querySelector(".pg"); if (pg) pg.textContent = (i + 1) + " / " + N;
+    s.setAttribute("aria-roledescription", "slide");
+    s.setAttribute("aria-label", (i + 1) + " / " + N);
+  });
+
+  function setLang(l, fromRemote) {
+    lang = l;
+    root.lang = l;
+    // Direction is set per slide / panel (not on <html>): an RTL root makes the fixed, scaled stage
+    // scroll out of view in some Chrome builds.
+    var d = l === "ar" ? "rtl" : "ltr";
+    slides.forEach(function (s) { s.dir = d; });
+    ["notes", "help", "pside", "ui"].forEach(function (id) { var e = document.getElementById(id); if (e) e.dir = d; });
+    root.classList.toggle("lang-ar", l === "ar"); root.classList.toggle("lang-en", l !== "ar");
+    if (!isPresenter) safeSet("ts-pres-lang", l);
+    document.getElementById("bLang").textContent = l === "ar" ? "English" : "العربية";
+    document.getElementById("bNotes").textContent = l === "ar" ? "الملاحظات" : "Notes";
+    document.getElementById("bPres").textContent = l === "ar" ? "نافذة المقدّم" : "Presenter";
+    document.getElementById("bFull").textContent = l === "ar" ? "ملء الشاشة" : "Fullscreen";
+    document.title = l === "ar" ? "TrafficSim — مناقشة المشروع" : "TrafficSim — Project defence";
+    renderNotes(); renderLive();
+    if (!fromRemote) send({ type: "lang", lang: l });
+  }
+
+  function go(n, fromRemote) {
+    n = Math.max(0, Math.min(N - 1, n));
+    slides[cur].classList.remove("active"); slides[cur].setAttribute("aria-hidden", "true");
+    cur = n;
+    slides[cur].classList.add("active"); slides[cur].removeAttribute("aria-hidden");
+    slides.forEach(function (s, i) { if (i !== cur) s.setAttribute("aria-hidden", "true"); });
+    document.getElementById("progress").style.width = ((cur + 1) / N * 100) + "%";
+    try { history.replaceState(null, "", location.pathname + location.search + "#" + (cur + 1)); } catch (e) {}
+    renderNotes(); renderNext(); livePolling();
+    if (!fromRemote) send({ type: "go", n: cur });
+  }
+
+  function renderNotes() {
+    var box = document.getElementById("notes");
+    var note = NOTES[cur] || { en: [], ar: [] };
+    var who = STUDENTS[lang][SPEAKER[cur] || 0];
+    var h = '<h2>' + (lang === "ar" ? "ملاحظات المتحدث — الشريحة " : "Speaker notes — slide ") + (cur + 1) + "</h2>" +
+      '<div class="spk">' + (lang === "ar" ? "المتحدث المقترح: " : "Suggested speaker: ") + esc(who) + "</div><ul>";
+    (note[lang] || []).forEach(function (t) { h += "<li>" + esc(t) + "</li>"; });
+    box.innerHTML = h + "</ul>";
+  }
+  function esc(s) { return String(s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+
+  /* ---- scaling ---- */
+  function fit() {
+    var vp = document.getElementById("viewport");
+    var notesOn = root.classList.contains("notes-on") && !isPresenter;
+    vp.style.bottom = notesOn ? document.getElementById("notes").offsetHeight + "px" : "";
+    var w = vp.clientWidth, h = vp.clientHeight;
+    var s = Math.min(w / 1600, h / 900);
+    var stage = document.getElementById("stage");
+    stage.style.transform = "translate(" + ((w - 1600 * s) / 2) + "px," + ((h - 900 * s) / 2) + "px) scale(" + s + ")";
+    renderNext();
+  }
+  window.addEventListener("resize", fit);
+
+  /* ---- presenter: next-slide preview ---- */
+  function renderNext() {
+    if (!isPresenter) return;
+    var box = document.getElementById("pnext");
+    box.innerHTML = "";
+    if (cur + 1 >= N) { box.style.background = "#1B2440"; return; }
+    var c = slides[cur + 1].cloneNode(true);
+    c.classList.add("active"); c.removeAttribute("id");
+    c.querySelectorAll("[id]").forEach(function (e) { e.removeAttribute("id"); });
+    box.appendChild(c);
+    c.style.transform = "scale(" + (box.clientWidth / 1600) + ")";
+  }
+
+  /* ---- sync between the deck and the presenter window ---- */
+  function send(msg) {
+    if (applyingRemote) return;
+    msg.src = isPresenter ? "presenter" : "deck";
+    if (channel) { try { channel.postMessage(msg); } catch (e) {} }
+    try {
+      if (isPresenter && window.opener && !window.opener.closed) window.opener.postMessage(msg, "*");
+      if (!isPresenter && presWin && !presWin.closed) presWin.postMessage(msg, "*");
+    } catch (e) {}
+  }
+  function receive(msg) {
+    if (!msg || typeof msg !== "object" || msg.src === (isPresenter ? "presenter" : "deck")) return;
+    applyingRemote = true;
+    try {
+      if (msg.type === "go" && typeof msg.n === "number" && msg.n !== cur) go(msg.n, true);
+      if (msg.type === "lang" && (msg.lang === "en" || msg.lang === "ar") && msg.lang !== lang) setLang(msg.lang, true);
+      if (msg.type === "hello" && !isPresenter) { applyingRemote = false; send({ type: "go", n: cur }); send({ type: "lang", lang: lang }); }
+    } finally { applyingRemote = false; }
+  }
+  if (channel) channel.onmessage = function (e) { receive(e.data); };
+  window.addEventListener("message", function (e) { receive(e.data); });
+
+  function openPresenter() {
+    if (isPresenter) return;
+    var url = location.href.split("#")[0].split("?")[0] + "?presenter=1&lang=" + lang + "#" + (cur + 1);
+    presWin = window.open(url, "trafficsim-presenter", "width=1280,height=800");
+    if (!presWin) alert(lang === "ar" ? "منع المتصفح فتح النافذة. اسمح بالنوافذ المنبثقة أو استخدم N لعرض الملاحظات." : "The browser blocked the window. Allow pop-ups, or press N for notes.");
+  }
+
+  /* ---- live counter (demo slide) ---- */
+  var liveTimer = null, liveData = null, liveFailed = false, liveTime = null;
+  var demoIndex = slides.indexOf(document.getElementById("demo"));
+  function livePolling() {
+    var want = cur === demoIndex && !window.matchMedia("print").matches;
+    if (want && !liveTimer) { fetchLive(); liveTimer = setInterval(fetchLive, 5000); }
+    if (!want && liveTimer) { clearInterval(liveTimer); liveTimer = null; }
+  }
+  function fetchLive() {
+    var ctrl = window.AbortController ? new AbortController() : null;
+    var to = setTimeout(function () { if (ctrl) ctrl.abort(); }, 4500);
+    fetch(LIVE_URL, { cache: "no-store", signal: ctrl ? ctrl.signal : undefined })
+      .then(function (r) { if (!r.ok) throw new Error("HTTP " + r.status); return r.json(); })
+      .then(function (d) { clearTimeout(to); liveData = d; liveFailed = false; liveTime = new Date(); renderLive(); })
+      .catch(function () { clearTimeout(to); liveFailed = true; renderLive(); });
+  }
+  function renderLive() {
+    var box = document.getElementById("live"); if (!box) return;
+    var st = document.getElementById("liveState"), note = document.getElementById("liveNote");
+    var ar = lang === "ar";
+    box.classList.toggle("on", !!liveData && !liveFailed);
+    box.classList.toggle("off", liveFailed);
+    if (liveFailed) {
+      st.textContent = ar ? "غير متصل بالإنترنت" : "Offline";
+      note.textContent = ar ? "لا يمكن الوصول إلى الخادم الآن — امسحوا رمز QR أثناء العرض الحي." : "The server cannot be reached right now — scan the QR code during the live demo.";
+      document.getElementById("liveOnline").textContent = "—";
+      document.getElementById("liveMinute").textContent = "—";
+      document.getElementById("liveRoom").textContent = "—";
+      return;
+    }
+    if (!liveData) {
+      st.textContent = ar ? "جارٍ الاتصال بالمدينة الحية…" : "Connecting to the live city…";
+      note.textContent = ""; return;
+    }
+    st.textContent = ar ? "المدينة الحية تعمل" : "Live city is running";
+    if (liveData.playing === false) st.textContent = ar ? "المدينة الحية متوقفة مؤقتاً" : "Live city is paused";
+    document.getElementById("liveOnline").textContent = typeof liveData.online === "number" ? String(liveData.online) : "—";
+    document.getElementById("liveMinute").textContent = typeof liveData.minute === "number" ? String(liveData.minute) : "—";
+    document.getElementById("liveRoom").textContent = liveData.name ? String(liveData.name) : "—";
+    var t = liveTime ? liveTime.toLocaleTimeString(ar ? "ar-IQ-u-nu-latn" : "en-GB") : "";
+    note.textContent = (ar ? "يُقرأ من \u2066/api/live\u2069 كل 5 ثوانٍ · آخر تحديث " : "Read from /api/live every 5 s · last update ") + t;
+  }
+
+  /* ---- input ---- */
+  function toggleNotes() { root.classList.toggle("notes-on"); fit(); }
+  function toggleFull() {
+    if (!document.fullscreenElement) { if (root.requestFullscreen) root.requestFullscreen().catch(function () {}); }
+    else if (document.exitFullscreen) document.exitFullscreen();
+  }
+  function toggleHelp(force) {
+    var h = document.getElementById("help");
+    var open = typeof force === "boolean" ? force : !h.classList.contains("open");
+    h.classList.toggle("open", open);
+  }
+  document.addEventListener("keydown", function (e) {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    var k = e.key;
+    if (document.getElementById("help").classList.contains("open")) { if (k === "Escape" || k === "?") { toggleHelp(false); e.preventDefault(); } return; }
+    if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    if (k === "ArrowRight" || k === "PageDown" || k === " " || k === "Spacebar" || k === "ArrowDown") { go(cur + 1); e.preventDefault(); }
+    else if (k === "ArrowLeft" || k === "PageUp" || k === "ArrowUp" || k === "Backspace") { go(cur - 1); e.preventDefault(); }
+    else if (k === "Home") { go(0); e.preventDefault(); }
+    else if (k === "End") { go(N - 1); e.preventDefault(); }
+    else if (k === "l" || k === "L") setLang(lang === "ar" ? "en" : "ar");
+    else if (k === "n" || k === "N") toggleNotes();
+    else if (k === "f" || k === "F") toggleFull();
+    else if (k === "p" || k === "P") openPresenter();
+    else if (k === "?") toggleHelp(true);
+    else if (k === "t" || k === "T") { if (isPresenter) t0 = Date.now(); }
+  });
+  document.getElementById("viewport").addEventListener("click", function (e) {
+    if (e.target.closest("a,button,input,select,textarea")) return;
+    var sel = window.getSelection && String(window.getSelection()); if (sel) return;
+    var r = this.getBoundingClientRect();
+    if (e.clientX - r.left < r.width / 3) go(cur - 1); else go(cur + 1);
+  });
+  var tx = null, ty = null;
+  document.addEventListener("touchstart", function (e) { if (e.touches.length === 1) { tx = e.touches[0].clientX; ty = e.touches[0].clientY; } }, { passive: true });
+  document.addEventListener("touchend", function (e) {
+    if (tx === null) return;
+    var dx = e.changedTouches[0].clientX - tx, dy = e.changedTouches[0].clientY - ty; tx = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) {
+      var forward = dx < 0; if (lang === "ar") forward = !forward;
+      go(cur + (forward ? 1 : -1));
+    }
+  });
+  document.getElementById("bLang").addEventListener("click", function () { setLang(lang === "ar" ? "en" : "ar"); });
+  document.getElementById("bNotes").addEventListener("click", toggleNotes);
+  document.getElementById("bPres").addEventListener("click", openPresenter);
+  document.getElementById("bFull").addEventListener("click", toggleFull);
+  document.getElementById("bHelp").addEventListener("click", function () { toggleHelp(true); });
+  document.getElementById("help").addEventListener("click", function (e) { if (e.target === this) toggleHelp(false); });
+  window.addEventListener("hashchange", function () { var n = parseInt(location.hash.slice(1), 10); if (n >= 1 && n <= N && n - 1 !== cur) go(n - 1); });
+
+  /* ---- presenter clock ---- */
+  var t0 = Date.now();
+  if (isPresenter) {
+    root.classList.add("presenter");
+    setInterval(function () {
+      var s = Math.floor((Date.now() - t0) / 1000);
+      document.getElementById("pclock").textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+    }, 1000);
+    document.getElementById("pside").addEventListener("click", function (e) {
+      var b = e.target.closest("button"); if (!b) return;
+      var a = b.getAttribute("data-act");
+      if (a === "prev") go(cur - 1); else if (a === "next") go(cur + 1);
+      else if (a === "lang") setLang(lang === "ar" ? "en" : "ar"); else if (a === "reset") t0 = Date.now();
+    });
+  }
+
+  /* shrink code blocks until every verbatim line fits (never wrap or cut code) */
+  function fitCode() {
+    document.querySelectorAll("#stage .code pre").forEach(function (pre) {
+      var size = parseFloat(getComputedStyle(pre).fontSize);
+      while (pre.scrollWidth > pre.clientWidth + 1 && size > 11) { size -= 0.5; pre.style.fontSize = size + "px"; }
+    });
+  }
+  if (params.has("notes")) root.classList.add("notes-on");
+  setLang(lang, true);
+  var start = parseInt(location.hash.slice(1), 10);
+  slides.forEach(function (s) { s.setAttribute("aria-hidden", "true"); });
+  go(start >= 1 && start <= N ? start - 1 : 0, true);
+  fit(); fitCode();
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitCode);
+  if (isPresenter) send({ type: "hello" });
+  requestAnimationFrame(function () { requestAnimationFrame(function () { root.classList.remove("init"); }); });
+  window.addEventListener("beforeprint", function () { if (liveTimer) { clearInterval(liveTimer); liveTimer = null; } });
+})();
+</script>
+</body>
+</html>

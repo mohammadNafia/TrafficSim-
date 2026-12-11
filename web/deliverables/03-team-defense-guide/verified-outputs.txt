@@ -1,0 +1,113 @@
+@@TICK_SCRIPT@@
+---------------
+python - <<'EOF'
+import sys; sys.path.insert(0, ".")
+from city import City
+from side import Side
+c = City(3, 1)
+for name, pr in (("Car1", False), ("Car2", False), ("Amb", True)):
+    c.add_vehicle(name, (0, 0), (2, 0), pr)
+w = c.get_crossroad((0, 0)).light(Side.WEST)
+print("minute 0: W-light(0,0)", w.state.value, w.minutes_in_state,
+      "queue", [v.name for v in w.queue])
+for m in range(1, 9):
+    ev = c.tick()
+    x0, x1 = c.get_crossroad((0, 0)), c.get_crossroad((1, 0))
+    ns, ew = x0.light(Side.NORTH), x0.light(Side.WEST)
+    print(f"minute {c.minute}: N/S {ns.state.value} {ns.minutes_in_state}/{ns.durations[ns.state]}"
+          f" | E/W {ew.state.value} {ew.minutes_in_state}/{ew.durations[ew.state]}"
+          f" | W(0,0) {[v.name for v in x0.light(Side.WEST).queue]}"
+          f" W(1,0) {[v.name for v in x1.light(Side.WEST).queue]}")
+    for e in ev:
+        print("    event:", e)
+    for v in c.vehicles.values():
+        print(f"    {v.name:5} {v.status} | total {v.travel_time}"
+              f" drive {v.driving_time} wait {v.waiting_time}")
+EOF
+
+@@TICK_OUTPUT@@
+---------------
+minute 0: W-light(0,0) Red 1 queue ['Amb', 'Car1', 'Car2']
+minute 1: N/S Green 1/3 | E/W Red 2/5 | W(0,0) ['Car1', 'Car2'] W(1,0) []
+    event: Minute 1: Amb (priority) passed the red light at (0,0) West light
+    Car1  waiting at (0,0) West light | total 1 drive 0 wait 1
+    Car2  waiting at (0,0) West light | total 1 drive 0 wait 1
+    Amb   driving (0,0) -> (1,0) | total 1 drive 0 wait 1
+minute 2: N/S Green 2/3 | E/W Red 3/5 | W(0,0) ['Car1', 'Car2'] W(1,0) []
+    event: Minute 2: Amb (priority) passed the red light at (1,0) West light
+    Car1  waiting at (0,0) West light | total 2 drive 0 wait 2
+    Car2  waiting at (0,0) West light | total 2 drive 0 wait 2
+    Amb   driving (1,0) -> (2,0) | total 2 drive 1 wait 1
+minute 3: N/S Green 3/3 | E/W Red 4/5 | W(0,0) ['Car1', 'Car2'] W(1,0) []
+    event: Minute 3: Amb arrived at (2,0) after 3 min
+    Car1  waiting at (0,0) West light | total 3 drive 0 wait 3
+    Car2  waiting at (0,0) West light | total 3 drive 0 wait 3
+    Amb   arrived | total 3 drive 2 wait 1
+minute 4: N/S Yellow 1/1 | E/W Red 5/5 | W(0,0) ['Car1', 'Car2'] W(1,0) []
+    Car1  waiting at (0,0) West light | total 4 drive 0 wait 4
+    Car2  waiting at (0,0) West light | total 4 drive 0 wait 4
+    Amb   arrived | total 3 drive 2 wait 1
+minute 5: N/S Red 1/5 | E/W Green 1/3 | W(0,0) [] W(1,0) []
+    Car1  driving (0,0) -> (1,0) | total 5 drive 0 wait 5
+    Car2  driving (0,0) -> (1,0) | total 5 drive 0 wait 5
+    Amb   arrived | total 3 drive 2 wait 1
+minute 6: N/S Red 2/5 | E/W Green 2/3 | W(0,0) [] W(1,0) []
+    Car1  driving (1,0) -> (2,0) | total 6 drive 1 wait 5
+    Car2  driving (1,0) -> (2,0) | total 6 drive 1 wait 5
+    Amb   arrived | total 3 drive 2 wait 1
+minute 7: N/S Red 3/5 | E/W Green 3/3 | W(0,0) [] W(1,0) []
+    event: Minute 7: Car1 arrived at (2,0) after 7 min
+    event: Minute 7: Car2 arrived at (2,0) after 7 min
+    Car1  arrived | total 7 drive 2 wait 5
+    Car2  arrived | total 7 drive 2 wait 5
+    Amb   arrived | total 3 drive 2 wait 1
+minute 8: N/S Red 4/5 | E/W Yellow 1/1 | W(0,0) [] W(1,0) []
+    Car1  arrived | total 7 drive 2 wait 5
+    Car2  arrived | total 7 drive 2 wait 5
+    Amb   arrived | total 3 drive 2 wait 1
+
+@@DIJ_TRACE@@
+-------------
+pop  (0, (0, 0))
+push (4, (1, 0))
+push (1, (0, 1))
+pop  (1, (0, 1))
+push (2, (1, 1))
+pop  (2, (1, 1))
+push (3, (1, 0))
+push (3, (2, 1))
+pop  (3, (1, 0))
+push (4, (2, 0))
+pop  (3, (2, 1))
+pop  (4, (1, 0))
+pop  (4, (2, 0))
+path: [(0, 0), (0, 1), (1, 1), (1, 0), (2, 0)] minutes: 4
+
+@@DIJ_BLOCKED@@
+---------------
+([], None)
+
+@@DIJ_CONSOLE@@
+---------------
+
+=== Manhattan Traffic Simulation ===
+City of 3 x 2 crossroads, (0,0) is the top-left corner. One tick = one minute.
+Advanced command mode. Type 'help' for the commands, 'menu' for the numbered menus, 'exit' to quit.
+> set-street 0 0 1 0 4
+Street (0,0) <-> (1,0): travel time 4 min, capacity 100.
+> path 0 0 2 0
+Shortest path from (0,0) to (2,0):
+  (0,0) -> (0,1) -> (1,1) -> (1,0) -> (2,0)
+Total travel time: 4 min (4 streets)
+> exit
+Goodbye!
+
+@@TEST_OUTPUT@@
+---------------
+TrafficSim> python -m unittest discover -s tests
+Ran 59 tests in 0.115s
+
+OK
+
+web\backend> python -m pytest -q
+48 passed in 8.70s
