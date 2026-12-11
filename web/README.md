@@ -16,19 +16,28 @@ state. A short intro leads to the city, where you can:
 See [Experience](#experience) and [docs/EXPERIENCE.md](docs/EXPERIENCE.md). The v1 workspace below is
 still available at `/?classic`.
 
+**Version 3: one live city for everyone.** The default page joins a shared city that the server runs.
+Everyone who opens the link — on a laptop or by scanning the QR code on a phone — sees the same
+vehicles, lights and clock, and can add vehicles and close roads. Only the server moves time forward.
+See [Live city](#live-city) and [docs/REALTIME.md](docs/REALTIME.md).
+
+**Public URL:** https://trafficsim-web-production.up.railway.app (deployment record:
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)).
+
 ## Contents
 
 1. [Overview](#overview) (v1 workspace)
 2. [Experience](#experience) (v2 city)
-3. [Quick start](#quick-start)
-4. [Architecture](#architecture)
-5. [Technology](#technology)
-6. [Manual install and startup](#manual-install-and-startup)
-7. [API](#api)
-8. [Testing](#testing)
-9. [How the engine is integrated](#how-the-engine-is-integrated)
-10. [Design references](#design-references)
-11. [Limitations](#limitations)
+3. [Live city](#live-city) (v3, shared)
+4. [Quick start](#quick-start)
+5. [Architecture](#architecture)
+6. [Technology](#technology)
+7. [Manual install and startup](#manual-install-and-startup)
+8. [API](#api)
+9. [Testing](#testing)
+10. [How the engine is integrated](#how-the-engine-is-integrated)
+11. [Design references](#design-references)
+12. [Limitations](#limitations)
 
 ## Overview
 
@@ -63,7 +72,10 @@ loaded only when needed.
 
 URL flags:
 
-- `?skip` opens your own city without the intro.
+- `?join` (used by the QR code) skips the intro, joins the live city and opens its panel.
+- `?sandbox` opens your own private city instead of the live one.
+- `?skip` skips the intro.
+- `?host=<key>` makes this browser the live city's host; the key is saved and removed from the address bar.
 - `?classic` opens the v1 workspace.
 
 Without WebGL, or after a 3D error, the app falls back to the 2D map.
@@ -159,6 +171,32 @@ npm run dev        # http://127.0.0.1:5173, proxies /api to 127.0.0.1:8000
 npm run build      # type-check + production build into dist/
 ```
 
+## Live city
+
+| | |
+| --- | --- |
+| **Shared** | One city per server. The server ticks it (1 minute per second at 1×) and sends the new state to every browser over a WebSocket. Browsers only send requests. |
+| **Everyone can** | Add a vehicle (random or chosen), add an ambulance, close or reopen roads, set a nickname, see who is online and a feed of what others did. New vehicles are ringed and labelled for a few seconds. |
+| **Host only** | Pause, speed, step, reset, new city, ambient traffic on/off. The host is whoever opened the site once with `?host=<key>` (`TRAFFICSIM_HOST_KEY`). |
+| **Limits** | 150 people, 12 connections per IP, 120 active vehicles; a guest may have 6 vehicles on the way, add one every 1.5 s, change a road every 4 s, and keep at most 3 roads closed. |
+| **Resilience** | Automatic reconnect with back-off; unanswered actions are resent with the same id and applied once; older states are ignored by version number. |
+| **Private sandbox** | "Open my private sandbox" (or `?sandbox`) gives you your own city as in v2; nothing you do there touches the live city. |
+| **Invite** | "Invite others" shows the QR code and link of the current address. |
+
+Protocol, state ownership, restart behaviour and scaling limits: [docs/REALTIME.md](docs/REALTIME.md).
+
+### Environment variables (server)
+
+| Name | Default | Meaning |
+| --- | --- | --- |
+| `TRAFFICSIM_HOST_KEY` | empty (no host) | Secret key for the host role |
+| `TRAFFICSIM_ROOM_NAME` | `Al-Nahrain Live City` | Name shown to everyone |
+| `TRAFFICSIM_MAX_PARTICIPANTS` | 150 | People in the room |
+| `TRAFFICSIM_MAX_PER_IP` | 12 | Connections from one IP |
+| `TRAFFICSIM_MAX_ACTIVE` | 120 | Active vehicles in the city |
+| `TRAFFICSIM_MAX_REGISTER` | 2000 | Vehicle register size before the city is renewed |
+| `TRAFFICSIM_ORIGINS` | empty | Extra allowed browser origins, comma-separated |
+
 ## API
 
 - Interactive OpenAPI docs are available at http://127.0.0.1:8000/docs while the backend runs.
@@ -168,6 +206,8 @@ npm run build      # type-check + production build into dist/
 | Method | Path | Purpose |
 | --- | --- | --- |
 | GET | `/api/health` | Liveness |
+| GET | `/api/live` | Live room summary: name, online, minute, version, limits (no personal data) |
+| WS | `/api/live/ws?client&name&lang[&key]` | The live city's WebSocket; see [docs/REALTIME.md](docs/REALTIME.md#4-protocol) |
 | GET | `/api/meta` | Limits, defaults, light cycle and engine help text |
 | POST | `/api/sessions` | Create a session (3×3 city) → snapshot. `?preset=showcase` builds the moving 7×5 demo city |
 | POST | `/api/sessions/{sid}/showcase` | Replace the city with the 7×5 showcase city |
@@ -193,6 +233,8 @@ Error handling:
 - Engine and validation errors return **400** with `{detail: {code, message}}`, localized.
 - An unknown session returns **404** with code `session_missing`. The frontend then creates a new
   session on its own.
+- The live city can be read through `/api/sessions/{id}` but every write to it returns **403**
+  `live_readonly`; it changes only through the WebSocket.
 
 ## Testing
 
@@ -259,6 +301,8 @@ Cesium and city games). Their URLs, screenshots and influence are listed in
 
 ## Limitations
 
+- **The live city is kept in memory, in one process.** A redeploy or restart starts a fresh city.
+  It cannot run on more than one replica; see [docs/REALTIME.md](docs/REALTIME.md#9-scaling-limits--honest-notes).
 - **Sessions are kept in memory.**
   - At most 200 sessions are kept, and the least recently used are dropped first.
   - Restarting the server clears them; the page then starts a new one on its own.

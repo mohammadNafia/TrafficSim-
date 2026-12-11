@@ -1,0 +1,109 @@
+{
+  "url": "https://trafficsim-web-production.up.railway.app",
+  "started": "2026-12-11T18:39:59Z",
+  "checks": [
+    {
+      "name": "concurrent_join",
+      "ok": true,
+      "clients": 8,
+      "online_seen": 8,
+      "join_ms_median": 701,
+      "join_ms_max": 749,
+      "welcome_kb": 48.4
+    },
+    {
+      "name": "Tester0-3",
+      "ok": true,
+      "ack_ms": 91
+    },
+    {
+      "name": "all_clients_see_vehicle",
+      "ok": true,
+      "seen_by": 7,
+      "of": 7,
+      "latency_ms_median": 100,
+      "latency_ms_max": 103
+    },
+    {
+      "name": "feed_item_broadcast",
+      "ok": true,
+      "seen_by": 7
+    },
+    {
+      "name": "duplicate_ignored",
+      "ok": true,
+      "first": {
+        "name": "Tester0-3"
+      },
+      "retry": {
+        "name": "Tester0-3"
+      }
+    },
+    {
+      "name": "guest_reset_refused",
+      "ok": true,
+      "error": "not_host"
+    },
+    {
+      "name": "invalid_position_refused",
+      "ok": true,
+      "error": "rejected"
+    },
+    {
+      "name": "guest_rate_limit",
+      "ok": true,
+      "second": "slow_down"
+    },
+    {
+      "name": "host_key_accepted",
+      "ok": true,
+      "role": "host"
+    },
+    {
+      "name": "host_step",
+      "ok": true,
+      "ack_ms": 82,
+      "version_before": 56,
+      "version_after": 58
+    },
+    {
+      "name": "wrong_key_rejected",
+      "ok": true
+    },
+    {
+      "name": "same_origin_accepted",
+      "ok": true
+    },
+    {
+      "name": "foreign_origin_refused",
+      "ok": true,
+      "detail": "InvalidStatus: server rejected WebSocket connection: HTTP 403"
+    },
+    {
+      "name": "reconnect_gets_current_state",
+      "ok": true,
+      "version_before_drop": 59,
+      "version_on_rejoin": 62,
+      "join_ms": 439
+    },
+    {
+      "name": "arabic_messages",
+      "ok": true,
+      "message": "هذا الإجراء متاح للمضيف فقط."
+    },
+    {
+      "name": "server_clock_broadcasts",
+      "ok": true,
+      "states_in_5s": 5,
+      "state_kb_avg": 53.3
+    }
+  ],
+  "room_after": {
+    "online": 8,
+    "minute": 35,
+    "version": 76,
+    "uptime": 134
+  },
+  "passed": 16,
+  "total": 16
+}
