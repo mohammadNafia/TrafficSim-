@@ -97,12 +97,12 @@ def expand(blocks):
     return out
 
 
-# ----- pre-pass: numbering, cross-references, citations -------------------------------------------
+# ----- pre-pass: numbering and cross-references -------------------------------------------
 
 class Doc:
     def __init__(self):
         self.body = expand(copy.deepcopy(C.BODY))
-        self.labels, self.cites, self.headings = {}, {}, []
+        self.labels, self.headings = {}, []
         self.figures, self.tables, self.listings = [], [], []
         ch = sec = nf = nt = nl = ne = 0
         for b in self.body:
@@ -143,14 +143,8 @@ class Doc:
                 b["num"] = ne
                 self.labels[b["id"]] = f"({ne})"
         for text in self._texts():
-            for group in re.findall(r"\[@([^\]]+)\]", text):
-                for key in [k.strip().lstrip("@") for k in group.split(";")]:
-                    if key not in C.REFERENCES:
-                        raise KeyError(key)
-                    self.cites.setdefault(key, len(self.cites) + 1)
-        unused = set(C.REFERENCES) - set(self.cites)
-        if unused:
-            raise ValueError(f"references never cited: {unused}")
+            if re.search(r"\[@|\[\d+\]", text):
+                raise ValueError(f"citation marker left in text: {text[:60]}")
 
     def _texts(self):
         for b in self.body:
@@ -169,20 +163,12 @@ class Doc:
                 yield b["text"]
 
     def resolve(self, text):
-        def cite(m):
-            keys = [k.strip().lstrip("@") for k in m.group(1).split(";")]
-            return ", ".join(f"[{self.cites[k]}]" for k in keys)
-        text = re.sub(r"\[@([^\]]+)\]", cite, text)
-
         def ref(m):
             key = m.group(1)
             if key not in self.labels:
                 raise KeyError(key)
             return self.labels[key]
         return re.sub(r"\{((?:fig|tab|lst|eq|sec):[^}]+)\}", ref, text)
-
-    def references(self):
-        return [C.REFERENCES[k] for k, _ in sorted(self.cites.items(), key=lambda kv: kv[1])]
 
 
 def read_code(block):
@@ -331,7 +317,6 @@ td.lt { text-align: center; font-weight: bold; }
 .toc .e .p { flex: 0 0 auto; padding-left: 4pt; min-width: 18pt; text-align: right; }
 .toc .l1 { font-weight: bold; margin-top: 4pt; }
 .toc .l2 { padding-left: 16pt; }
-.refs p { padding-left: 24pt; text-indent: -24pt; text-align: left; font-size: 9.8pt; margin-bottom: 3pt; }
 """
 
 
@@ -407,7 +392,6 @@ def build_html(d, pages):
     for h in d.headings:
         text = f'{h["num"]}\u2002{plain(h["text"])}'
         out.append(toc_entry(h["anchor"], html.escape(text), pages.get(h["anchor"], ""), f'l{h["level"]}'))
-    out.append(toc_entry("references", "References", pages.get("references", ""), "l1"))
     out.append("</div></section>")
 
     for b in d.body:
@@ -442,9 +426,7 @@ def build_html(d, pages):
             out.append(html_console(d, b))
         elif t == "box":
             out.append(f'<div class="box"><div class="bt">{html.escape(b["title"])}</div>{to_html(d.resolve(b["text"]))}</div>')
-    out.append('<section class="refs"><h1 id="references">References</h1>')
-    out += [f"<p>[{i}]\u2003{to_html(r)}</p>" for i, r in enumerate(d.references(), 1)]
-    out.append("</section></body></html>")
+    out.append("</body></html>")
     return "\n".join(out)
 
 
@@ -506,7 +488,7 @@ def finish_pdf(raw_pdf, out_pdf, outline):
 
 
 def build_pdf(d):
-    anchors = {"abstract", "contents", "references"} | {h["anchor"] for h in d.headings}
+    anchors = {"abstract", "contents"} | {h["anchor"] for h in d.headings}
     raw = HERE / "_pass.pdf"
     pages = {}
     for _ in range(3):
@@ -524,7 +506,6 @@ def build_pdf(d):
     outline = [[1, "Abstract", 2], [1, "Contents", 2]]
     for h in d.headings:
         outline.append([h["level"], f'{h["num"]} {plain(h["text"])}', pages[h["anchor"]]])
-    outline.append([1, "References", pages["references"]])
     n = finish_pdf(raw, PDF_OUT, outline)
     raw.unlink()
     return n, pages
@@ -604,10 +585,6 @@ def build_docx(d):
     set_font(tabletext, "Cambria", 8.5)
     tabletext.paragraph_format.space_after = Pt(0)
     tabletext.paragraph_format.line_spacing = 1.0
-    refst = new_style("Reference")
-    set_font(refst, "Cambria", 9.5)
-    refst.paragraph_format.left_indent, refst.paragraph_format.first_line_indent = Mm(9), Mm(-9)
-    refst.paragraph_format.tab_stops.add_tab_stop(Mm(9))
 
     def shade(element_pr, fill):
         shd = OxmlElement("w:shd")
@@ -859,9 +836,6 @@ def build_docx(d):
             r.font.color.rgb = RGBColor.from_string("1D3BC7")
             add_runs(cell.add_paragraph(), d.resolve(b["text"]), size=10)
             doc.add_paragraph().paragraph_format.space_after = Pt(0)
-    doc.add_heading("References", level=1)
-    for i, ref in enumerate(d.references(), 1):
-        add_runs(doc.add_paragraph(style="Reference"), f"[{i}]\t{ref}", size=9.5)
 
     upd = OxmlElement("w:updateFields")
     upd.set(qn("w:val"), "true")
@@ -880,11 +854,9 @@ def main():
     build_docx(d)
     print(f"PDF: {PDF_OUT.name}, {n_pages} pages, {PDF_OUT.stat().st_size / 1024:.0f} KB")
     print(f"DOCX: {DOCX_OUT.name}, {DOCX_OUT.stat().st_size / 1024:.0f} KB")
-    print(f"figures {len(d.figures)}, tables {len(d.tables)}, listings {len(d.listings)}, "
-          f"references {len(d.cites)}")
+    print(f"figures {len(d.figures)}, tables {len(d.tables)}, listings {len(d.listings)}")
     for h in d.headings:
         print(f"  p.{pages[h['anchor']]:>3}  {h['num']:<4} {plain(h['text'])}")
-    print(f"  p.{pages['references']:>3}  References")
     if n_pages > MAX_PAGES:
         print(f"WARNING: {n_pages} pages > {MAX_PAGES}")
 

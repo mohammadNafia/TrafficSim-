@@ -1,18 +1,25 @@
 # TrafficSim — defence presentation
 
-`TrafficSim-Presentation.html` is one self-contained file: styles, scripts, screenshots, the QR code and
-the experiment data are all inside it. It needs no internet and no installation (only the live counter on
-slide 19 uses the network). Copy it to a USB stick and open it in Chrome or Edge.
+`TrafficSim-Presentation.html` is one self-contained file: styles, fonts, scripts, screenshots, the QR
+code and the experiment data are all inside it. It needs no internet and no installation (only the live
+counter on slide 12 uses the network). Copy it to a USB stick and open it in Chrome or Edge.
 
-`TrafficSim-Presentation-print.pdf` is the same deck as a PDF: 22 landscape pages (1600 × 900), English,
-every animation and demo in a fixed final state. For an Arabic PDF, open
+The deck has **14 slides** and uses the website's own look: the same colour tokens (light canvas
+`#eceef2`, white cards, ink `#0b1020`, cobalt `#2442ff`, orange, green, amber and red), radii, shadows,
+pill buttons, mono eyebrows and the same fonts (Instrument Sans, Instrument Serif italic accents, IBM Plex
+Mono, IBM Plex Sans Arabic), embedded from `web/frontend/node_modules/@fontsource` at build time. Code
+panels use the site's dark ink colours.
+
+`TrafficSim-Presentation-print.pdf` is the same deck as a PDF: landscape pages of 1600 × 900, English,
+every animation and demo in a fixed final state. It has 18 pages: one per slide, and one per tab on the
+two slides that have tabs (slide 3 has 2 tabs, slide 11 has 4). For an Arabic PDF, open
 `TrafficSim-Presentation.html?print=1&lang=ar` and use *Print → Save as PDF* (background graphics on,
 margins none), or press Ctrl+P on any slide.
 
 ## Opening
 
 * Double-click the file, or drag it into a browser window.
-* `…/TrafficSim-Presentation.html#7` opens slide 7 directly.
+* `…/TrafficSim-Presentation.html#5` opens slide 5 directly.
 * `?lang=ar` / `?lang=en` chooses the language (otherwise the last one you used).
 * `?notes=1` opens with the speaker notes visible; `?reduced=1` starts in reduced-motion mode.
 
@@ -20,10 +27,10 @@ margins none), or press Ctrl+P on any slide.
 
 | Key | Action |
 |---|---|
-| `→` `Space` `PageDown` `↓` | next step: reveals the next point on the slide, then goes to the next slide |
-| `←` `PageUp` `↑` `Backspace` | previous step / slide |
+| `→` `Space` `PageDown` `↓` | next step: reveals the next point on the slide, then the next tab (slides 3 and 11), then goes to the next slide |
+| `←` `PageUp` `↑` `Backspace` | previous step / tab / slide |
 | `Home` / `End` | first / last slide |
-| a number, then `Enter` | jump to that slide (e.g. `8` `Enter`) |
+| a number, then `Enter` | jump to that slide (e.g. `6` `Enter`) |
 | `O` | overview of all slides as thumbnails — click one to jump (`Esc` closes) |
 | `L` | English / Arabic (all text, notes, direction; remembered) |
 | `N` | speaker notes (3–5 points per slide and the suggested speaker) |
@@ -41,37 +48,31 @@ hides itself when the mouse is idle.
 | # | Slide | Interaction |
 |---|---|---|
 | 1 | Title | the background is the engine's rules running a 15×8 city live (JavaScript port) |
-| 2 | Problem and goals | goals revealed one by one |
-| 3 | Original engine | animated counters and line-count bars (hover) |
-| 4 | City model | click a crossroad: its lights and outgoing streets; animated one-way streets |
-| 5 | Classes (OOP) | click a class or a principle (composition, encapsulation, state machine, dataclasses, separation) |
-| 6 | **Traffic light demo** | +1 minute / −1 minute / play / reset, flow 2 or 1; 18-minute timeline, all-red minute (A5), yellow with flow 1 (A6), the executed code lines highlighted |
-| 7 | **Queue & priority demo** | 3×1 city: add cars and ambulances, close road (1,0)–(2,0), step / play / reset; scenarios **A2** (later ambulance in front) and **A3** (head-of-line blocking); event log and the code branch taken |
-| 8 | **Dijkstra demo** | choose start and goal, click roads to change travel time (1–4) or close them; step / play / finish / reset; heap contents, distances, previous pointers, final route |
-| 9 | **One tick demo** | 4×2 city, `City.tick()` phase by phase (count → lights → streets → release) with a per-vehicle driving/waiting table |
-| 10–12 | Experiments E1–E5 | animated charts with hover tooltips (numbers read from `assets/data/results.json`) |
-| 13 | Engine audit A1–A8 | click a card for details; "Try it" opens the matching demo with the scenario loaded |
-| 14 | Architecture | animated request/state packets; click a layer |
-| 15 | 3D web app | click a screenshot to enlarge |
-| 16 | Live multiplayer | step through one action from a phone to every screen (measured latencies) |
-| 17 | Duplicates and limits | send an action, retry it with the same id: applied once (`live.py:376-380`) |
-| 18 | Deployment | production measurements |
-| 19 | Join now | QR code (byte-identical to `assets/qr/trafficsim-live-qr.svg`) and live counter |
-| 20 | Testing | 59 / 48 / 11 / 16/16 |
-| 21 | Conclusion | achieved, limitations, future work |
-| 22 | Thank you / questions | |
+| 2 | Introduction: problem, five goals, the original engine | goals revealed one by one; animated counters and line-count bars per module |
+| 3 | City model and classes (2 tabs) | **The grid**: click a crossroad (its lights and outgoing streets), rules revealed one by one, `city.py` defaults · **Classes**: click a class or an OOP principle |
+| 4 | **Traffic light demo** | +1 minute / −1 minute / play / reset, flow 2 or 1; 18-minute timeline, all-red minute (A5), yellow with flow 1 (A6), the executed code lines highlighted |
+| 5 | **Queue & priority demo** | 3×1 city: add cars and ambulances, close road (1,0)–(2,0), step / play / reset; scenarios **A2** (later ambulance in front) and **A3** (head-of-line blocking); event log and the code branch taken |
+| 6 | **Dijkstra demo** | choose start and goal, click roads to change travel time (1–4) or close them; step / play / finish / reset; heap contents, distances, previous pointers, final route |
+| 7 | **One tick demo** | 4×2 city, `City.tick()` phase by phase (count → lights → streets → release) with a per-vehicle driving/waiting table |
+| 8 | Experiments E1 + E2 | animated charts with hover tooltips (numbers read from `assets/data/results.json`) |
+| 9 | Experiments E3 + E4 + E5 | animated charts with hover tooltips; live-room tick median and p95 |
+| 10 | Engine audit A1–A8 | click a card for details; "Try it" opens the matching demo with the scenario loaded |
+| 11 | Web app and live city (4 tabs) | **Architecture**: animated request/state packets, click a layer · **Live sync**: step through one action from a phone to every screen · **Guards**: send an action, retry it with the same id — applied once (`live.py:376-380`), permissions and server limits · **3D app**: click a screenshot to enlarge |
+| 12 | Join now | QR code (byte-identical to `assets/qr/trafficsim-live-qr.svg`), live counter, production measurements |
+| 13 | Testing and conclusion | 59 / 48 / 11 / 16/16; achieved, limitations, future work |
+| 14 | Thank you / questions | |
 
 Every demo has a Reset button and works in both languages. The demos run a line-by-line JavaScript
 port of the engine (`src/engine.js`); it was checked against the unchanged Python engine on 40 random
 cities with roadworks, priority vehicles and full streets/queues: 1 781 vehicles, identical trip times
 and routes.
 
-Speaker rotation (change freely): Mohammed Nafea Nadhem 1–4, 21–22; Mohammed Baqir 5–9;
-Karrar Ahmed Obais 10–13, 20; Mustafa Lazim Saiwan 14–19.
+Speaker rotation (suggested, same split as the team guide; change freely): Mohammed Nafea Nadhem 1–2, 8–10, 13–14;
+Karrar Ahmed Obais 3–5; Mustafa Lazim Saiwan 6–7; Mohammed Baqir 11–12.
 
 ## What is live, and offline behaviour
 
-Only slide 19 uses the network: while it is shown, the deck reads
+Only slide 12 uses the network: while it is shown, the deck reads
 `https://trafficsim-web-production.up.railway.app/api/live` every 5 seconds and shows the number of
 people online, the simulated minute and the room name. Without internet the panel says "Offline — scan
 the QR code during the live demo" and shows "—". Everything else works offline. The QR code encodes
@@ -91,8 +92,9 @@ the QR code during the live demo" and shows "—". Everything else works offline
 python src/build.py
 ```
 
-(needs Pillow). `src/template.html` holds the slides; `styles.css`, `engine.js`, `deck.js` and `demos.js`
-are inlined by the build, which also embeds the screenshots, the QR code and `results.json`, and copies
+(needs Pillow, and `npm install` in `web/frontend` so the website's font files exist). `src/template.html`
+holds the slides; `styles.css`, `engine.js`, `deck.js` and `demos.js` are inlined by the build, which also
+embeds the website's fonts, the screenshots, the QR code and `results.json`, and copies
 the code excerpts verbatim (with syntax highlighting) from the source files. Rebuild after any change to
 the quoted code.
 

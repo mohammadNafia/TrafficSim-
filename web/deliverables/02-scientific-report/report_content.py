@@ -6,7 +6,7 @@ web/deliverables/assets/data/results.json; the worked examples come from src/exa
 src/make_examples.py writes by running the original engine. Code listings are read from TrafficSim/
 by line range at build time, so they are verbatim and carry their real line numbers.
 
-Inline markup: **bold**, *italic*, `code`, [@key] citations (IEEE numbering in order of first use),
+Inline markup: **bold**, *italic*, `code`,
 {fig:x} {tab:x} {lst:x} {eq:x} {sec:x} cross-references.
 """
 import json
@@ -31,30 +31,6 @@ META = {
     "running": "TrafficSim — Scientific Report",
 }
 
-REFERENCES = {
-    "treiber": 'M. Treiber and A. Kesting, *Traffic Flow Dynamics: Data, Models and Simulation*. '
-               'Berlin, Germany: Springer, 2013.',
-    "nagel": 'K. Nagel and M. Schreckenberg, “A cellular automaton model for freeway traffic,” '
-             '*J. Phys. I France*, vol. 2, no. 12, pp. 2221–2229, 1992.',
-    "fowler": 'M. Fowler, *UML Distilled: A Brief Guide to the Standard Object Modeling Language*, '
-              '3rd ed. Boston, MA, USA: Addison-Wesley, 2004.',
-    "webster": 'F. V. Webster, “Traffic signal settings,” Road Research Laboratory, HMSO, '
-               'London, U.K., Road Research Technical Paper No. 39, 1958.',
-    "kleinrock": 'L. Kleinrock, *Queueing Systems, Volume 1: Theory*. New York, NY, USA: Wiley, 1975.',
-    "dijkstra": 'E. W. Dijkstra, “A note on two problems in connexion with graphs,” '
-                '*Numerische Mathematik*, vol. 1, pp. 269–271, 1959.',
-    "cormen": 'T. H. Cormen, C. E. Leiserson, R. L. Rivest, and C. Stein, *Introduction to '
-              'Algorithms*, 4th ed. Cambridge, MA, USA: MIT Press, 2022.',
-    "heapq": 'Python Software Foundation, “heapq — Heap queue algorithm,” Python 3 '
-             'documentation. Accessed: Dec. 11, 2026. [Online]. Available: '
-             'https://docs.python.org/3/library/heapq.html',
-    "unicode": 'The Unicode Consortium, “Unicode Standard Annex #9: Unicode Bidirectional '
-               'Algorithm.” Accessed: Dec. 11, 2026. [Online]. Available: '
-               'https://www.unicode.org/reports/tr9/',
-    "unittest": 'Python Software Foundation, “unittest — Unit testing framework,” Python 3 '
-                'documentation. Accessed: Dec. 11, 2026. [Online]. Available: '
-                'https://docs.python.org/3/library/unittest.html',
-}
 
 
 # ----- block constructors ------------------------------------------------------------------------
@@ -194,11 +170,11 @@ BODY = [
       "minute, a street holds a limited number of vehicles, a vehicle that cannot move blocks "
       "the ones behind it, and drivers pick routes that look short. Simulation is the standard "
       "tool for studying such systems: a model encodes the local rules, a clock advances time, "
-      "and the global behaviour is observed and measured [@treiber]. TrafficSim is a "
+      "and the global behaviour is observed and measured. TrafficSim is a "
       "*mesoscopic* model: vehicles are individual objects, but a street is described only by a "
       "travel time and a capacity and a crossroad by four queues, which is much simpler than "
       "microscopic models with continuous positions or the cellular automaton of Nagel and "
-      "Schreckenberg [@nagel], while still showing queues, spill-back and detours."),
+      "Schreckenberg (1992), while still showing queues, spill-back and detours."),
     P("**Objectives.** The project had five goals:"),
     OL("model a W×H grid city with four lights per crossroad, one-way streets with travel time "
        "and capacity, bounded queues, priority vehicles and roadworks;",
@@ -237,7 +213,7 @@ BODY = [
            ["`side.py`", "64", "N/E/S/W, steps, directions", "**Total**", "**2 733**", "13 modules"]],
           widths=[0.15, 0.06, 0.29, 0.15, 0.06, 0.29], small=True),
     H(2, "Classes and object-oriented design", "sec:classes"),
-    P("{fig:uml} shows the classes as a UML class diagram [@fowler]. A `City` *composes* its "
+    P("{fig:uml} shows the classes as a UML class diagram. A `City` *composes* its "
       "crossroads, its one-way streets (two per road) and a register of all vehicles; each "
       "`Crossroad` owns four `TrafficLight` objects, one per `Side`; a light holds a list of "
       "waiting `Vehicle` objects; a `Street` holds `VehicleOnStreet` records (a vehicle and the "
@@ -272,8 +248,8 @@ BODY = [
       "`flow // 2` on yellow, 0 on red. North and South start green; East and West start red "
       "with one minute already counted (`crossroad.py:23-31`), so they turn green at minute 5. "
       "Because Green + Yellow = 4 minutes but Red = 5, the cycle is 9 minutes with one all-red "
-      "minute (minutes 9, 18, …), which acts as a clearance interval as in fixed-time signal "
-      "plans [@webster]."),
+      "minute (minutes 9, 18, …), which acts as a clearance interval as in Webster’s fixed-time signal "
+      "plans."),
     FIG("fig:fsm", "fig3-light-state-machine.png",
         "State machine of one traffic light (`traffic_light.py`).", 0.55),
     CODE("lst:light", "TrafficSim/traffic_light.py", [(42, 55)],
@@ -304,7 +280,7 @@ BODY = [
       "takes vehicles from the front while the light has slots; a priority vehicle may leave "
       "without a slot, even on red, but still waits if its next street is full. If the front "
       "vehicle cannot leave, nobody behind it can: each queue is strictly first-in-first-out, "
-      "the basic discipline of queueing theory [@kleinrock]."),
+      "the basic discipline of queueing theory."),
     FIGS("fig:addrel", [("flow-add-vehicle.png", 0.4, "(a) adding a vehicle"),
                         ("flow-release.png", 0.4, "(b) releasing vehicles from one light")],
          "Flowcharts of `City.add_vehicle` with `TrafficLight.add_to_queue` (city.py:116-155, "
@@ -338,9 +314,9 @@ BODY = [
       "{lst:dijkstra}). The weight of a street is its travel time and closed streets are skipped. "
       "The function keeps a tentative distance for every reached crossroad and always settles "
       "the unsettled crossroad with the smallest distance; since weights are non-negative, a "
-      "settled distance is final [@dijkstra]. A binary heap from Python’s `heapq` gives the "
+      "settled distance is final (Dijkstra, 1959). A binary heap from Python’s `heapq` gives the "
       "smallest entry; `heapq` has no decrease-key, so an improved distance is simply pushed "
-      "again and the old entry is skipped when it is popped (*lazy deletion*) [@heapq]. The "
+      "again and the old entry is skipped when it is popped (*lazy deletion*). The "
       "search stops as soon as the goal is popped; if the goal is never reached the function "
       "returns `([], None)`. Routes are planned when a vehicle is added and re-planned for every "
       "vehicle on its way whenever a road is closed, reopened or changed (`city.py:169-192`)."),
@@ -349,7 +325,7 @@ BODY = [
     CODE("lst:dijkstra", "TrafficSim/shortest_path.py", [(28, 46)],
          "The main loop of Dijkstra’s algorithm: pop, skip stale entries, stop at the goal, relax."),
     P("**Complexity.** Each crossroad is settled once and has at most four outgoing streets, so "
-      "at most |E| entries are pushed and each push or pop costs O(log |V|) [@cormen]:"),
+      "at most |E| entries are pushed and each push or pop costs O(log |V|):"),
     EQ("eq:dijkstra", "T = O((|V| + |E|) log |V|) = O(|V| log |V|) on the grid, since |E| < 4|V|"),
     P("**Example 3 — avoiding a slow street.** In a 3×3 city the road (0, 0)–(1, 0) is given a "
       "travel time of 10 minutes (`set-street 0 0 1 0 10`). {tab:trace} is the real sequence of "
@@ -402,7 +378,7 @@ BODY = [
       "console prints Arabic letters unjoined and left-to-right, so `arabic_display.py` (enabled "
       "only in a real Windows console) shapes each letter into its joined form and reorders each "
       "line for display, following a simplified version of the Unicode bidirectional algorithm "
-      "[@unicode]; numbers and English words keep their left-to-right order. {lst:arabic} shows "
+      "(UAX #9); numbers and English words keep their left-to-right order. {lst:arabic} shows "
       "the same kind of session in Arabic (logical text, as written by the program)."),
     CONSOLE("lst:arabic", session_part(ARABIC, "add-vehicle", "exit"),
             "The program in Arabic: `python main.py --lang ar --commands --plain-arabic` (real output).",
@@ -410,7 +386,7 @@ BODY = [
 
     # ======================================================================== 5
     H(1, "Testing", "sec:testing"),
-    P("The engine has 59 automated tests written with Python’s `unittest` framework [@unittest] "
+    P("The engine has 59 automated tests written with Python’s `unittest` framework "
       "in `tests/test_traffic_sim.py` (632 lines). Each test builds a small city, performs a "
       "few actions and checks one rule of the specification ({tab:tests}). The full suite, run "
       "with `python -m unittest discover -s tests -t .` in `TrafficSim/`, passed: **59 tests, "
@@ -512,7 +488,7 @@ BODY = [
     P("**Future work:**"),
     OL("waiting-aware routing that adds the expected delay at lights and queues to the edge "
        "weights (A7), evaluated on E3;",
-       "adaptive signal control (longer green for long queues) and Webster-style timing [@webster];",
+       "adaptive signal control (longer green for long queues) and Webster-style timing;",
        "fixes for A1–A3: archive arrived vehicles, keep priority vehicles first-in-first-out among "
        "themselves, and let a vehicle without a route leave its queue;",
        "vehicles arriving over time (e.g. Poisson demand) and more seeds with confidence intervals."),

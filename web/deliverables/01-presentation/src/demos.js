@@ -2,7 +2,8 @@
 (function () {
   "use strict";
   var NS = "http://www.w3.org/2000/svg";
-  var COL = { G: "#2BD576", Y: "#FFB21E", R: "#FF4D5E", off: "#1A2138" };
+  var COL = { G: "#12A150", Y: "#F0A500", R: "#E5484D", off: "#D3D8E2" };
+  var COLT = { G: "#0E7F3F", Y: "#9A6900", R: "#C8323A" };   // the same colours, dark enough for text on white
   var HEAD = { N: [0, 1], S: [0, -1], E: [-1, 0], W: [1, 0] };      // heading of a vehicle waiting at light <side>
   var VEC = { N: [0, -1], E: [1, 0], S: [0, 1], W: [-1, 0] };
   function L(en, ar) { return Deck.L(en, ar); }
@@ -47,23 +48,23 @@
     var rot = S("g", { "class": "rot" }, g);
     rot.style.transition = "transform .6s cubic-bezier(.65,0,.35,1)";
     if (v.priority) {
-      S("rect", { x: -w / 2, y: -h / 2, width: w, height: h, rx: h * 0.3, fill: "#F4F6FB", stroke: "#FF4D5E", "stroke-width": 1.5 }, rot);
-      S("path", { d: "M-2 " + (-h * 0.28) + "v" + (h * 0.56) + "M" + (-h * 0.28 - 2) + " 0h" + (h * 0.56), stroke: "#FF4D5E", "stroke-width": big ? 3 : 2 }, rot);
-      var bar = S("rect", { x: w * 0.12, y: -h / 2 + 1, width: w * 0.16, height: h - 2, rx: 2, fill: "#3B82F6" }, rot);
-      if (!Deck.reduced) bar.animate([{ fill: "#3B82F6" }, { fill: "#FF4D5E" }], { duration: 500, iterations: Infinity, direction: "alternate" });
+      S("rect", { x: -w / 2, y: -h / 2, width: w, height: h, rx: h * 0.3, fill: "#FFFFFF", stroke: "#E5484D", "stroke-width": 1.5 }, rot);
+      S("path", { d: "M-2 " + (-h * 0.28) + "v" + (h * 0.56) + "M" + (-h * 0.28 - 2) + " 0h" + (h * 0.56), stroke: "#E5484D", "stroke-width": big ? 3 : 2 }, rot);
+      var bar = S("rect", { x: w * 0.12, y: -h / 2 + 1, width: w * 0.16, height: h - 2, rx: 2, fill: "#2442FF" }, rot);
+      if (!Deck.reduced) bar.animate([{ fill: "#2442FF" }, { fill: "#E5484D" }], { duration: 500, iterations: Infinity, direction: "alternate" });
     } else {
-      var hue = v.hue || "#5B8CFF";
+      var hue = v.hue || "#2442FF";
       S("rect", { x: -w / 2, y: -h / 2, width: w, height: h, rx: h * 0.3, fill: hue }, rot);
       S("rect", { x: w * 0.12, y: -h / 2 + 2, width: w * 0.2, height: h - 4, rx: 2, fill: "rgba(255,255,255,.55)" }, rot);
       S("rect", { x: -w / 2 + 2, y: -h / 2 + 2, width: w * 0.16, height: h - 4, rx: 2, fill: "rgba(0,0,0,.25)" }, rot);
     }
     S("circle", { cx: w / 2 - 1, cy: -h / 2 + 3, r: big ? 2.2 : 1.4, fill: "#FFF6C8" }, rot);
     S("circle", { cx: w / 2 - 1, cy: h / 2 - 3, r: big ? 2.2 : 1.4, fill: "#FFF6C8" }, rot);
-    var t = S("text", { x: 0, y: -h / 2 - (big ? 8 : 5), "text-anchor": "middle", "font-size": big ? 15 : 11, "font-weight": 700, fill: v.priority ? "#FF98A3" : "#CFDCFF", "class": "svgmono" }, g, v.name);
+    var t = S("text", { x: 0, y: -h / 2 - (big ? 8 : 5), "text-anchor": "middle", "font-size": big ? 15 : 11, "font-weight": 700, fill: v.priority ? "#C8323A" : "#232A42", "class": "svgmono" }, g, v.name);
     t.style.fontFamily = "var(--mono)";
     return { g: g, rot: rot };
   }
-  var HUES = ["#5B8CFF", "#3BD8EA", "#A78BFA", "#2BD576", "#FF8A3D", "#FF6BB0", "#8FB2FF", "#FFD36E"];
+  var HUES = ["#2442FF", "#7D8DFF", "#232A42", "#12A150", "#FF6A1A", "#FF6A1A", "#2442FF", "#F0A500"];
 
   function GridView(svg, city, o) {
     this.svg = svg; this.city = city; this.o = o; this.sprites = {}; this.lightEls = []; this.closedEls = [];
@@ -78,14 +79,14 @@
     city.streetList.forEach(function (st) {
       var a = self.node(st.start), b = self.node(st.end);
       if (st.start[0] + st.start[1] * 100 < st.end[0] + st.end[1] * 100) {
-        S("line", { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: "#121A31", "stroke-width": o.lane * 2 + 12, "stroke-linecap": "round" }, self.lStreets);
-        S("line", { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: "rgba(255,255,255,.12)", "stroke-width": 1.2, "stroke-dasharray": "8 8" }, self.lStreets);
+        S("line", { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: "#DCE0E8", "stroke-width": o.lane * 2 + 12, "stroke-linecap": "round" }, self.lStreets);
+        S("line", { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: "rgba(255,255,255,.95)", "stroke-width": 1.2, "stroke-dasharray": "8 8" }, self.lStreets);
       }
     });
     city.crossList.forEach(function (c) {
       var p = self.node(c.position), R = o.R;
-      S("rect", { x: p[0] - R, y: p[1] - R, width: 2 * R, height: 2 * R, rx: R * 0.35, fill: "#1A2442", stroke: "rgba(255,255,255,.16)" }, self.lNodes);
-      S("text", { x: p[0], y: p[1] + R + (o.big ? 34 : 16), "text-anchor": "middle", "font-size": o.big ? 16 : 11, fill: "#8B96B2", "font-family": "Consolas, monospace" }, self.lNodes, fmt(c.position));
+      S("rect", { x: p[0] - R, y: p[1] - R, width: 2 * R, height: 2 * R, rx: R * 0.35, fill: "#FFFFFF", stroke: "rgba(11,16,32,.16)" }, self.lNodes);
+      S("text", { x: p[0], y: p[1] + R + (o.big ? 34 : 16), "text-anchor": "middle", "font-size": o.big ? 16 : 11, fill: "#5A6275", "font-family": "'IBM Plex Mono', Consolas, monospace" }, self.lNodes, fmt(c.position));
       TS.SIDES.forEach(function (s) {
         if (o.heads && o.heads.indexOf(s) < 0) {
           var d = VEC[s], q = [p[0] + d[0] * (R - 6), p[1] + d[1] * (R - 6)];
@@ -94,10 +95,10 @@
         } else if (o.heads) {
           // a full 3-lamp head on the approach (used for the West light in the queue demo)
           var hx = p[0] - R - 64, hy = p[1] - R - 56;
-          S("rect", { x: hx, y: hy, width: 80, height: 30, rx: 9, fill: "#0A0F1E", stroke: "rgba(255,255,255,.2)" }, self.lNodes);
+          S("rect", { x: hx, y: hy, width: 80, height: 30, rx: 9, fill: "#FFFFFF", stroke: "rgba(11,16,32,.16)" }, self.lNodes);
           var lamps = ["R", "Y", "G"].map(function (k, i) { return S("circle", { cx: hx + 15 + i * 25, cy: hy + 15, r: 9, fill: COL.off }, self.lNodes); });
-          S("line", { x1: hx + 40, y1: hy + 30, x2: hx + 40, y2: p[1] - R + 2, stroke: "rgba(255,255,255,.18)", "stroke-width": 2 }, self.lNodes);
-          S("text", { x: hx + 40, y: hy - 8, "text-anchor": "middle", "font-size": 13, fill: "#8B96B2" }, self.lNodes, "W");
+          S("line", { x1: hx + 40, y1: hy + 30, x2: hx + 40, y2: p[1] - R + 2, stroke: "rgba(11,16,32,.22)", "stroke-width": 2 }, self.lNodes);
+          S("text", { x: hx + 40, y: hy - 8, "text-anchor": "middle", "font-size": 13, fill: "#5A6275" }, self.lNodes, "W");
           self.lightEls.push({ c: c, s: s, lamps: lamps, kind: "head" });
         } else {
           var d2 = VEC[s], q2 = [p[0] + d2[0] * (R - 5), p[1] + d2[1] * (R - 5)];
@@ -124,13 +125,13 @@
       if (!st.closed || !(st.start[0] + st.start[1] * 100 < st.end[0] + st.end[1] * 100)) return;
       var a = self.node(st.start), b = self.node(st.end), m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
       var g = S("g", {}, self.lTop); self.closedEls.push(g);
-      S("line", { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: "rgba(255,77,94,.35)", "stroke-width": self.o.lane * 2 + 12, "stroke-dasharray": "14 10" }, g);
+      S("line", { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: "rgba(229,72,77,.35)", "stroke-width": self.o.lane * 2 + 12, "stroke-dasharray": "14 10" }, g);
       var sz = self.o.big ? 1 : 0.6;
       [-1, 0, 1].forEach(function (k) {
         var x = m[0] + k * 34 * sz, y = m[1];
-        S("path", { d: "M" + (x - 9 * sz) + " " + (y + 12 * sz) + "L" + x + " " + (y - 14 * sz) + "L" + (x + 9 * sz) + " " + (y + 12 * sz) + "Z", fill: "#FF8A3D", stroke: "#fff", "stroke-width": 1 }, g);
+        S("path", { d: "M" + (x - 9 * sz) + " " + (y + 12 * sz) + "L" + x + " " + (y - 14 * sz) + "L" + (x + 9 * sz) + " " + (y + 12 * sz) + "Z", fill: "#FF6A1A", stroke: "#fff", "stroke-width": 1 }, g);
       });
-      if (self.o.big) S("text", { x: m[0], y: m[1] + 40, "text-anchor": "middle", "font-size": 14, "font-weight": 700, fill: "#FF98A3" }, g, L("roadworks — closed", "أعمال طرق — مغلق"));
+      if (self.o.big) S("text", { x: m[0], y: m[1] + 40, "text-anchor": "middle", "font-size": 14, "font-weight": 700, fill: "#C8323A" }, g, L("roadworks — closed", "أعمال طرق — مغلق"));
     });
   };
   GridView.prototype.posOf = function (v) {
@@ -177,7 +178,7 @@
       if (p.arrived) {
         if (!sp.done) {
           sp.done = true; sp.g.style.transform = "translate(" + p.x + "px," + p.y + "px)"; sp.g.style.opacity = "0";
-          var ok = S("text", { x: p.x, y: p.y, "text-anchor": "middle", "font-size": o.big ? 16 : 11, "font-weight": 800, fill: "#7BEAAA" }, self.lTop, "✓ " + v.name);
+          var ok = S("text", { x: p.x, y: p.y, "text-anchor": "middle", "font-size": o.big ? 16 : 11, "font-weight": 800, fill: "#0E7F3F" }, self.lTop, "✓ " + v.name);
           ok.animate([{ opacity: 0, transform: "translateY(0)" }, { opacity: 1, offset: 0.2 }, { opacity: 0, transform: "translateY(-30px)" }], { duration: 1800, easing: "ease-out" }).onfinish = function () { ok.remove(); };
           setTimeout(function () { sp.g.remove(); }, 900);
         }
@@ -208,10 +209,10 @@
     var bg = document.createElement("canvas"); bg.width = W; bg.height = H;
     (function () {
       var b = bg.getContext("2d");
-      b.strokeStyle = "rgba(91,140,255,.10)"; b.lineWidth = 14; b.lineCap = "round";
+      b.strokeStyle = "rgba(11,16,32,.075)"; b.lineWidth = 14; b.lineCap = "round";
       for (var y = 0; y < gh; y++) { b.beginPath(); b.moveTo(P([0, y])[0], P([0, y])[1]); b.lineTo(P([gw - 1, y])[0], P([gw - 1, y])[1]); b.stroke(); }
       for (var x = 0; x < gw; x++) { b.beginPath(); b.moveTo(P([x, 0])[0], P([x, 0])[1]); b.lineTo(P([x, gh - 1])[0], P([x, gh - 1])[1]); b.stroke(); }
-      b.fillStyle = "rgba(140,170,255,.10)";
+      b.fillStyle = "rgba(11,16,32,.07)";
       for (var j = 0; j < gh; j++) for (var i = 0; i < gw; i++) { var p = P([i, j]); b.fillRect(p[0] - 9, p[1] - 9, 18, 18); }
     })();
     function rnd(n) { return Math.floor(Math.random() * n); }
@@ -261,7 +262,7 @@
         ctx.fillStyle = COL[ew];
         ctx.fillRect(p[0] - 12, p[1] - 2, 4, 4); ctx.fillRect(p[0] + 8, p[1] - 2, 4, 4);
       }
-      ctx.globalAlpha = 1; ctx.globalCompositeOperation = "lighter";
+      ctx.globalAlpha = 1;
       var seen = {};
       for (var k = 0; k < city.vehicleList.length; k++) {
         var v = city.vehicleList[k]; if (v.arrived) continue;
@@ -270,7 +271,7 @@
         if (!d) d = drawn[v.name] = { x: tg[0], y: tg[1], tr: [] };
         d.x += (tg[0] - d.x) * 0.22; d.y += (tg[1] - d.y) * 0.22;
         d.tr.push(d.x, d.y); if (d.tr.length > 28) d.tr.splice(0, 2);
-        var col = v.priority ? (Math.floor(performance.now() / 220) % 2 ? "255,77,94" : "91,140,255") : (v.hue === "c" ? "59,216,234" : "143,178,255");
+        var col = v.priority ? (Math.floor(performance.now() / 220) % 2 ? "229,72,77" : "36,66,255") : (v.hue === "c" ? "255,106,26" : "36,66,255");
         if (d.tr.length > 4) {
           ctx.lineWidth = 2.4; ctx.lineCap = "round";
           for (var s = 2; s < d.tr.length; s += 2) {
@@ -303,39 +304,39 @@
     function P(x, y) { return [ox + x * sx, oy + y * sy]; }
     var defs = S("defs", {}, svg);
     var mk = S("marker", { id: "cmArrow", viewBox: "0 0 10 10", refX: 8, refY: 5, markerWidth: 5, markerHeight: 5, orient: "auto" }, defs);
-    S("path", { d: "M0,0 L10,5 L0,10 z", fill: "#5B8CFF" }, mk);
+    S("path", { d: "M0,0 L10,5 L0,10 z", fill: "#2442FF" }, mk);
     var lanes = S("g", {}, svg), nodes = S("g", {}, svg), laneEls = [];
     for (var y = 0; y < Hh; y++) for (var x = 0; x < W; x++) {
       [[1, 0], [0, 1]].forEach(function (d) {
         var x2 = x + d[0], y2 = y + d[1]; if (x2 >= W || y2 >= Hh) return;
         var a = P(x, y), b = P(x2, y2), off = 7, R = 26;
-        S("line", { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: "#121A31", "stroke-width": 30, "stroke-linecap": "round" }, lanes);
+        S("line", { x1: a[0], y1: a[1], x2: b[0], y2: b[1], stroke: "#DCE0E8", "stroke-width": 30, "stroke-linecap": "round" }, lanes);
         // street a→b on its right-hand lane, and b→a on the other lane
-        var l1 = S("line", { x1: a[0] + d[0] * R + (d[0] ? 0 : -off), y1: a[1] + d[1] * R + (d[0] ? off : 0), x2: b[0] - d[0] * R + (d[0] ? 0 : -off), y2: b[1] - d[1] * R + (d[0] ? off : 0), stroke: "#5B8CFF", "stroke-width": 2.4, "marker-end": "url(#cmArrow)", "class": "flowdash" }, lanes);
-        var l2 = S("line", { x1: b[0] - d[0] * R + (d[0] ? 0 : off), y1: b[1] - d[1] * R + (d[0] ? -off : 0), x2: a[0] + d[0] * R + (d[0] ? 0 : off), y2: a[1] + d[1] * R + (d[0] ? -off : 0), stroke: "#5B8CFF", "stroke-width": 2.4, "marker-end": "url(#cmArrow)", "class": "flowdash" }, lanes);
+        var l1 = S("line", { x1: a[0] + d[0] * R + (d[0] ? 0 : -off), y1: a[1] + d[1] * R + (d[0] ? off : 0), x2: b[0] - d[0] * R + (d[0] ? 0 : -off), y2: b[1] - d[1] * R + (d[0] ? off : 0), stroke: "#2442FF", "stroke-width": 2.4, "marker-end": "url(#cmArrow)", "class": "flowdash" }, lanes);
+        var l2 = S("line", { x1: b[0] - d[0] * R + (d[0] ? 0 : off), y1: b[1] - d[1] * R + (d[0] ? -off : 0), x2: a[0] + d[0] * R + (d[0] ? 0 : off), y2: a[1] + d[1] * R + (d[0] ? -off : 0), stroke: "#2442FF", "stroke-width": 2.4, "marker-end": "url(#cmArrow)", "class": "flowdash" }, lanes);
         laneEls.push({ from: [x, y], to: [x2, y2], el: l1 }, { from: [x2, y2], to: [x, y], el: l2 });
       });
     }
     var nodeEls = [];
     for (var j = 0; j < Hh; j++) for (var i = 0; i < W; i++) (function (i, j) {
       var p = P(i, j), g = S("g", { "class": "cr", tabindex: 0 }, nodes);
-      S("rect", { x: p[0] - 24, y: p[1] - 24, width: 48, height: 48, rx: 12, fill: "#18213E", stroke: "rgba(255,255,255,.2)", "stroke-width": 1.5 }, g);
-      [["N", 0, -16, "#2BD576"], ["S", 0, 16, "#2BD576"], ["E", 16, 0, "#FF4D5E"], ["W", -16, 0, "#FF4D5E"]].forEach(function (l) { S("circle", { cx: p[0] + l[1], cy: p[1] + l[2], r: 4, fill: l[3] }, g); });
-      S("text", { x: p[0], y: p[1] + 44, "text-anchor": "middle", "font-size": 14, fill: "#8B96B2", "font-family": "Consolas, monospace" }, g, "(" + i + "," + j + ")");
+      S("rect", { x: p[0] - 24, y: p[1] - 24, width: 48, height: 48, rx: 12, fill: "#FFFFFF", stroke: "rgba(11,16,32,.16)", "stroke-width": 1.5 }, g);
+      [["N", 0, -16, "#12A150"], ["S", 0, 16, "#12A150"], ["E", 16, 0, "#E5484D"], ["W", -16, 0, "#E5484D"]].forEach(function (l) { S("circle", { cx: p[0] + l[1], cy: p[1] + l[2], r: 4, fill: l[3] }, g); });
+      S("text", { x: p[0], y: p[1] + 44, "text-anchor": "middle", "font-size": 14, fill: "#5A6275", "font-family": "'IBM Plex Mono', Consolas, monospace" }, g, "(" + i + "," + j + ")");
       g.addEventListener("click", function () { sel = [i, j]; render(); });
       nodeEls.push({ p: [i, j], g: g });
     })(i, j);
-    S("path", { d: "M40 18 H120", stroke: "#EAF0FB", "stroke-width": 2, "marker-end": "url(#cmArrow)" }, svg);
-    S("text", { x: 126, y: 23, "font-size": 14, fill: "#EAF0FB", "font-weight": 700 }, svg, "x → East");
-    S("path", { d: "M22 40 V120", stroke: "#EAF0FB", "stroke-width": 2, "marker-end": "url(#cmArrow)" }, svg);
-    S("text", { x: 8, y: 140, "font-size": 14, fill: "#EAF0FB", "font-weight": 700 }, svg, "y ↓");
+    S("path", { d: "M40 18 H120", stroke: "#0B1020", "stroke-width": 2, "marker-end": "url(#cmArrow)" }, svg);
+    S("text", { x: 126, y: 23, "font-size": 14, fill: "#0B1020", "font-weight": 700 }, svg, "x → East");
+    S("path", { d: "M22 40 V120", stroke: "#0B1020", "stroke-width": 2, "marker-end": "url(#cmArrow)" }, svg);
+    S("text", { x: 8, y: 140, "font-size": 14, fill: "#0B1020", "font-weight": 700 }, svg, "y ↓");
     var info = $("#cityInfo");
     function render() {
       nodeEls.forEach(function (n) { n.g.classList.toggle("sel", n.p[0] === sel[0] && n.p[1] === sel[1]); });
       var out = [];
       laneEls.forEach(function (l) {
         var mine = l.from[0] === sel[0] && l.from[1] === sel[1];
-        l.el.setAttribute("stroke", mine ? "#3BD8EA" : "#3A4E8C"); l.el.setAttribute("stroke-width", mine ? 3.4 : 2);
+        l.el.setAttribute("stroke", mine ? "#7D8DFF" : "#C3C9D6"); l.el.setAttribute("stroke-width", mine ? 3.4 : 2);
         if (mine) out.push(TS.directionTowards(l.from, l.to));
       });
       var order = TS.SIDES.filter(function (s) { return out.indexOf(s) >= 0; });
@@ -355,23 +356,23 @@
   (function () {
     var box = $("#uml"); if (!box) return;
     var CLS = [
-      { id: "Side", kind: "enum", x: 6, y: 6, w: 200, hd: "rgba(167,139,250,.25)", f: ["NORTH · EAST · SOUTH · WEST"], m: [], file: "side.py", lines: 64,
+      { id: "Side", kind: "enum", x: 6, y: 6, w: 200, hd: "rgba(35,42,66,.10)", f: ["NORTH · EAST · SOUTH · WEST"], m: [], file: "side.py", lines: 64,
         en: "The four sides of a crossroad and the four driving directions; helpers such as direction_towards() (x first, then y).", ar: "الجهات الأربع للتقاطع واتجاهات القيادة الأربعة، مع دوال مساعدة مثل direction_towards() (x أولاً ثم y)." },
-      { id: "LightState", kind: "enum", x: 6, y: 94, w: 200, hd: "rgba(167,139,250,.25)", f: ["GREEN · YELLOW · RED"], m: [], file: "traffic_light.py", lines: 79,
+      { id: "LightState", kind: "enum", x: 6, y: 94, w: 200, hd: "rgba(35,42,66,.10)", f: ["GREEN · YELLOW · RED"], m: [], file: "traffic_light.py", lines: 79,
         en: "The three colours. NEXT_STATE maps Green → Yellow → Red → Green.", ar: "الألوان الثلاثة. القاموس NEXT_STATE يربط أخضر ← أصفر ← أحمر ← أخضر." },
-      { id: "City", x: 330, y: 0, w: 300, hd: "rgba(91,140,255,.32)", f: ["width, height, minute", "crossroads: {(x,y): Crossroad}", "streets: {(a,b): Street}", "vehicles: {name: Vehicle}"], m: ["add_vehicle()  plan_route()", "set_roadworks()  set_street()", "replan_all_routes()  tick()"], file: "city.py", lines: 264,
+      { id: "City", x: 330, y: 0, w: 300, hd: "rgba(36,66,255,.32)", f: ["width, height, minute", "crossroads: {(x,y): Crossroad}", "streets: {(a,b): Street}", "vehicles: {name: Vehicle}"], m: ["add_vehicle()  plan_route()", "set_roadworks()  set_street()", "replan_all_routes()  tick()"], file: "city.py", lines: 264,
         en: "The root object. Builds the grid, owns every crossroad and one-way street, keeps the register of all vehicles and runs tick() — one simulated minute.", ar: "الكائن الجذر. يبني الشبكة، ويملك كل تقاطع وشارع باتجاه واحد، ويحفظ سجل كل المركبات، وينفّذ tick() — دقيقة محاكاة واحدة." },
-      { id: "find_shortest_path", kind: "function", x: 676, y: 6, w: 290, hd: "rgba(59,216,234,.22)", f: ["(city, start, goal)", "→ (path, total_minutes)"], m: ["heapq · visited set · early exit"], file: "shortest_path.py", lines: 56,
+      { id: "find_shortest_path", kind: "function", x: 676, y: 6, w: 290, hd: "rgba(125,141,255,.22)", f: ["(city, start, goal)", "→ (path, total_minutes)"], m: ["heapq · visited set · early exit"], file: "shortest_path.py", lines: 56,
         en: "Dijkstra with a binary heap. A plain function, separate from the model, so it can be tested on its own.", ar: "ديكسترا مع كومة ثنائية. دالة مستقلة عن النموذج، لذلك يمكن اختبارها وحدها." },
-      { id: "Crossroad", x: 6, y: 212, w: 290, hd: "rgba(91,140,255,.22)", f: ["position", "lights: {Side: TrafficLight}", "streets_out: {Side: Street}"], m: ["tick()  release_vehicles()", "_choose_street()"], file: "crossroad.py", lines: 111,
+      { id: "Crossroad", x: 6, y: 212, w: 290, hd: "rgba(36,66,255,.22)", f: ["position", "lights: {Side: TrafficLight}", "streets_out: {Side: Street}"], m: ["tick()  release_vehicles()", "_choose_street()"], file: "crossroad.py", lines: 111,
         en: "Exactly four lights; releases vehicles from the front of each queue onto their next street. A priority vehicle may pass without a slot.", ar: "أربع إشارات بالضبط؛ يُطلق المركبات من مقدمة كل طابور إلى شارعها التالي. ويمكن لمركبة الأولوية العبور دون دور." },
-      { id: "TrafficLight", x: 6, y: 420, w: 300, hd: "rgba(255,178,30,.22)", f: ["state: LightState", "flow_per_minute, queue_capacity", "minutes_in_state, queue: [Vehicle]"], m: ["tick()  release_limit()", "add_to_queue()"], file: "traffic_light.py", lines: 79,
+      { id: "TrafficLight", x: 6, y: 420, w: 300, hd: "rgba(240,165,0,.20)", f: ["state: LightState", "flow_per_minute, queue_capacity", "minutes_in_state, queue: [Vehicle]"], m: ["tick()  release_limit()", "add_to_queue()"], file: "traffic_light.py", lines: 79,
         en: "A state machine with fixed durations (3/1/5). release_limit() hides the rule green = flow, yellow = flow // 2, red = 0.", ar: "آلة حالات بمدد ثابتة (3/1/5). الدالة release_limit() تُخفي القاعدة: الأخضر = التدفق، الأصفر = flow // 2، الأحمر = 0." },
-      { id: "Street", x: 340, y: 290, w: 280, hd: "rgba(91,140,255,.22)", f: ["start, end, travel_time", "capacity, closed", "vehicles: [VehicleOnStreet]"], m: ["can_enter()  enter()", "advance()  first_finished_vehicle()"], file: "street.py", lines: 65,
+      { id: "Street", x: 340, y: 290, w: 280, hd: "rgba(36,66,255,.22)", f: ["start, end, travel_time", "capacity, closed", "vehicles: [VehicleOnStreet]"], m: ["can_enter()  enter()", "advance()  first_finished_vehicle()"], file: "street.py", lines: 65,
         en: "A one-way road. Vehicles cannot overtake: only the front one can leave. closed only stops vehicles from entering.", ar: "طريق باتجاه واحد. لا تجاوز: الأمامية وحدها تغادر. والإغلاق يمنع الدخول فقط." },
-      { id: "VehicleOnStreet", kind: "dataclass", x: 360, y: 520, w: 250, hd: "rgba(43,213,118,.2)", f: ["vehicle", "minutes_left"], m: [], file: "street.py", lines: 65,
+      { id: "VehicleOnStreet", kind: "dataclass", x: 360, y: 520, w: 250, hd: "rgba(18,161,80,.2)", f: ["vehicle", "minutes_left"], m: [], file: "street.py", lines: 65,
         en: "A small dataclass: which vehicle, and how many minutes until it reaches the end of the street.", ar: "صنف بيانات صغير: أي مركبة، وكم دقيقة بقيت حتى تصل نهاية الشارع." },
-      { id: "Vehicle", kind: "dataclass", x: 676, y: 196, w: 290, hd: "rgba(43,213,118,.2)", f: ["name, start, destination", "priority: bool", "route, planned_path", "travel / driving / waiting_time", "arrived, street"], m: ["tick(driving)  next_stop()"], file: "vehicle.py", lines: 84,
+      { id: "Vehicle", kind: "dataclass", x: 676, y: 196, w: 290, hd: "rgba(18,161,80,.2)", f: ["name, start, destination", "priority: bool", "route, planned_path", "travel / driving / waiting_time", "arrived, street"], m: ["tick(driving)  next_stop()"], file: "vehicle.py", lines: 84,
         en: "A dataclass with the trip state. Every minute it counts itself as driving or waiting — the data behind every experiment.", ar: "صنف بيانات يحمل حالة الرحلة. في كل دقيقة يحتسب نفسه قيادةً أو انتظاراً — وهي بيانات كل التجارب." }
     ];
     var LINKS = [
@@ -394,11 +395,11 @@
     var svg = S("svg", { "class": "links" }, box);
     var defs = S("defs", {}, svg);
     var dia = S("marker", { id: "umlDia", viewBox: "0 0 16 10", refX: 1, refY: 5, markerWidth: 14, markerHeight: 9, orient: "auto-start-reverse" }, defs);
-    S("path", { d: "M1 5 L8 1 L15 5 L8 9 Z", fill: "#46527A" }, dia);
+    S("path", { d: "M1 5 L8 1 L15 5 L8 9 Z", fill: "#9AA2B5" }, dia);
     var dia2 = S("marker", { id: "umlDiaO", viewBox: "0 0 16 10", refX: 1, refY: 5, markerWidth: 14, markerHeight: 9, orient: "auto-start-reverse" }, defs);
-    S("path", { d: "M1 5 L8 1 L15 5 L8 9 Z", fill: "#0C1226", stroke: "#46527A", "stroke-width": 1.4 }, dia2);
+    S("path", { d: "M1 5 L8 1 L15 5 L8 9 Z", fill: "#FFFFFF", stroke: "#9AA2B5", "stroke-width": 1.4 }, dia2);
     var arr = S("marker", { id: "umlArr", viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto" }, defs);
-    S("path", { d: "M0 0 L10 5 L0 10", fill: "none", stroke: "#46527A", "stroke-width": 1.6 }, arr);
+    S("path", { d: "M0 0 L10 5 L0 10", fill: "none", stroke: "#9AA2B5", "stroke-width": 1.6 }, arr);
     var els = {};
     CLS.forEach(function (c) {
       var d = H("div", "cls"); d.style.left = c.x + "px"; d.style.top = c.y + "px"; d.style.width = c.w + "px"; d.style.setProperty("--hd", c.hd);
@@ -493,37 +494,37 @@
     // intersection drawing
     var C = 270;
     S("rect", { x: 0, y: 0, width: 540, height: 560, fill: "transparent" }, svg);
-    S("rect", { x: C - 60, y: 0, width: 120, height: 560, fill: "#121A31" }, svg);
-    S("rect", { x: 0, y: C - 60, width: 540, height: 120, fill: "#121A31" }, svg);
-    S("rect", { x: C - 60, y: C - 60, width: 120, height: 120, fill: "#18213E" }, svg);
-    S("line", { x1: C, y1: 0, x2: C, y2: C - 70, stroke: "rgba(255,255,255,.25)", "stroke-dasharray": "14 12", "stroke-width": 2 }, svg);
-    S("line", { x1: C, y1: C + 70, x2: C, y2: 560, stroke: "rgba(255,255,255,.25)", "stroke-dasharray": "14 12", "stroke-width": 2 }, svg);
-    S("line", { x1: 0, y1: C, x2: C - 70, y2: C, stroke: "rgba(255,255,255,.25)", "stroke-dasharray": "14 12", "stroke-width": 2 }, svg);
-    S("line", { x1: C + 70, y1: C, x2: 540, y2: C, stroke: "rgba(255,255,255,.25)", "stroke-dasharray": "14 12", "stroke-width": 2 }, svg);
+    S("rect", { x: C - 60, y: 0, width: 120, height: 560, fill: "#DCE0E8" }, svg);
+    S("rect", { x: 0, y: C - 60, width: 540, height: 120, fill: "#DCE0E8" }, svg);
+    S("rect", { x: C - 60, y: C - 60, width: 120, height: 120, fill: "#E9ECF1" }, svg);
+    S("line", { x1: C, y1: 0, x2: C, y2: C - 70, stroke: "rgba(255,255,255,.95)", "stroke-dasharray": "14 12", "stroke-width": 2 }, svg);
+    S("line", { x1: C, y1: C + 70, x2: C, y2: 560, stroke: "rgba(255,255,255,.95)", "stroke-dasharray": "14 12", "stroke-width": 2 }, svg);
+    S("line", { x1: 0, y1: C, x2: C - 70, y2: C, stroke: "rgba(255,255,255,.95)", "stroke-dasharray": "14 12", "stroke-width": 2 }, svg);
+    S("line", { x1: C + 70, y1: C, x2: 540, y2: C, stroke: "rgba(255,255,255,.95)", "stroke-dasharray": "14 12", "stroke-width": 2 }, svg);
     // stop lines
-    [["M" + (C - 60) + " " + (C - 66) + "H" + C], ["M" + C + " " + (C + 66) + "H" + (C + 60)], ["M" + (C - 66) + " " + C + "V" + (C + 60)], ["M" + (C + 66) + " " + (C - 60) + "V" + C]].forEach(function (d) { S("path", { d: d[0], stroke: "#EAF0FB", "stroke-width": 4 }, svg); });
-    var flowNS = S("path", { d: "M" + (C - 30) + " 30 V530 M" + (C + 30) + " 530 V30", stroke: "#2BD576", "stroke-width": 3, "class": "flowdash", fill: "none", opacity: 0 }, svg);
-    var flowEW = S("path", { d: "M30 " + (C + 30) + " H510 M510 " + (C - 30) + " H30", stroke: "#2BD576", "stroke-width": 3, "class": "flowdash", fill: "none", opacity: 0 }, svg);
+    [["M" + (C - 60) + " " + (C - 66) + "H" + C], ["M" + C + " " + (C + 66) + "H" + (C + 60)], ["M" + (C - 66) + " " + C + "V" + (C + 60)], ["M" + (C + 66) + " " + (C - 60) + "V" + C]].forEach(function (d) { S("path", { d: d[0], stroke: "#FFFFFF", "stroke-width": 5 }, svg); });
+    var flowNS = S("path", { d: "M" + (C - 30) + " 30 V530 M" + (C + 30) + " 530 V30", stroke: "#12A150", "stroke-width": 3, "class": "flowdash", fill: "none", opacity: 0 }, svg);
+    var flowEW = S("path", { d: "M30 " + (C + 30) + " H510 M510 " + (C - 30) + " H30", stroke: "#12A150", "stroke-width": 3, "class": "flowdash", fill: "none", opacity: 0 }, svg);
     var carLayer = S("g", {}, svg);
     var waitLayer = S("g", {}, svg);
     // light heads: N light controls traffic arriving from the north, etc.
     var heads = {};
     [["N", C - 150, 40, "v"], ["S", C + 112, 420, "v"], ["W", 30, C + 110, "h"], ["E", 420, C - 150, "h"]].forEach(function (h) {
       var g = S("g", {}, svg), x = h[1], y = h[2], vert = h[3] === "v";
-      S("rect", { x: x, y: y, width: vert ? 40 : 100, height: vert ? 100 : 40, rx: 12, fill: "#070B17", stroke: "rgba(255,255,255,.22)" }, g);
-      var lamps = ["R", "Y", "G"].map(function (k, i) { return S("circle", { cx: vert ? x + 20 : x + 20 + i * 30, cy: vert ? y + 20 + i * 30 : y + 20, r: 11, fill: COL.off }, g); });
-      S("text", { x: vert ? x + 20 : x + 50, y: vert ? y - 10 : y - 10, "text-anchor": "middle", "font-size": 15, "font-weight": 800, fill: "#8B96B2" }, g, h[0]);
+      S("rect", { x: x, y: y, width: vert ? 40 : 100, height: vert ? 100 : 40, rx: 12, fill: "#0B1020", stroke: "rgba(11,16,32,.2)" }, g);
+      var lamps = ["R", "Y", "G"].map(function (k, i) { return S("circle", { cx: vert ? x + 20 : x + 20 + i * 30, cy: vert ? y + 20 + i * 30 : y + 20, r: 11, fill: "#2A3147" }, g); });
+      S("text", { x: vert ? x + 20 : x + 50, y: vert ? y - 10 : y - 10, "text-anchor": "middle", "font-size": 15, "font-weight": 800, fill: "#5A6275" }, g, h[0]);
       heads[h[0]] = lamps;
     });
-    var centre = S("text", { x: C, y: C + 8, "text-anchor": "middle", "font-size": 22, "font-weight": 800, fill: "#EAF0FB", "font-family": "Consolas, monospace" }, svg, "");
-    var releaseTxt = S("text", { x: C, y: 548, "text-anchor": "middle", "font-size": 15, fill: "#8B96B2" }, svg, "");
+    var centre = S("text", { x: C, y: C + 8, "text-anchor": "middle", "font-size": 22, "font-weight": 800, fill: "#0B1020", "font-family": "'IBM Plex Mono', Consolas, monospace" }, svg, "");
+    var releaseTxt = S("text", { x: C, y: 548, "text-anchor": "middle", "font-size": 15, fill: "#5A6275" }, svg, "");
     // lanes for crossing cars: [start, end, rotation]
     var LANES = { N: [[C - 30, -30], [C - 30, 590], 90], S: [[C + 30, 590], [C + 30, -30], -90], W: [[-30, C + 30], [570, C + 30], 0], E: [[570, C - 30], [-30, C - 30], 180] };
     function crossCars(side, n) {
       if (Deck.reduced || Deck.print) return;
       for (var i = 0; i < n; i++) (function (i) {
         var ln = LANES[side], g = S("g", {}, carLayer);
-        S("rect", { x: -16, y: -9, width: 32, height: 18, rx: 6, fill: i ? "#3BD8EA" : "#5B8CFF" }, g);
+        S("rect", { x: -16, y: -9, width: 32, height: 18, rx: 6, fill: i ? "#7D8DFF" : "#2442FF" }, g);
         S("rect", { x: 4, y: -7, width: 7, height: 14, rx: 2, fill: "rgba(255,255,255,.55)" }, g);
         var a = g.animate([{ transform: "translate(" + ln[0][0] + "px," + ln[0][1] + "px) rotate(" + ln[2] + "deg)" }, { transform: "translate(" + ln[1][0] + "px," + ln[1][1] + "px) rotate(" + ln[2] + "deg)" }],
           { duration: 1500, delay: i * 380, easing: "cubic-bezier(.45,.05,.55,.95)", fill: "both" });
@@ -538,7 +539,7 @@
         for (var i = 0; i < 2; i++) {
           var hd = HEAD[x[0]], d = 92 + i * 40, px = C - hd[0] * d + (ln[0][0] === C - 30 || ln[0][0] === C + 30 ? ln[0][0] - C : 0), py = C - hd[1] * d + (ln[0][1] === C - 30 || ln[0][1] === C + 30 ? ln[0][1] - C : 0);
           var g = S("g", { transform: "translate(" + px + "," + py + ") rotate(" + ln[2] + ")" }, waitLayer);
-          S("rect", { x: -16, y: -9, width: 32, height: 18, rx: 6, fill: "#3A4E8C" }, g);
+          S("rect", { x: -16, y: -9, width: 32, height: 18, rx: 6, fill: "#C3C9D6" }, g);
           S("rect", { x: 4, y: -7, width: 7, height: 14, rx: 2, fill: "rgba(255,255,255,.35)" }, g);
         }
       });
@@ -572,7 +573,7 @@
       waiting();
     }
     function paint(lamps, st) {
-      lamps.forEach(function (lp, i) { var on = ["R", "Y", "G"][i] === st; lp.setAttribute("fill", on ? COL[st] : COL.off); lp.style.filter = on ? "drop-shadow(0 0 10px " + COL[st] + ")" : "none"; });
+      lamps.forEach(function (lp, i) { var on = ["R", "Y", "G"][i] === st; lp.setAttribute("fill", on ? COL[st] : "#2A3147"); lp.style.filter = on ? "drop-shadow(0 0 10px " + COL[st] + ")" : "none"; });
     }
     function step() {
       var a = ns.state, b = ew.state;
@@ -606,7 +607,7 @@
       city = new TS.City(3, 1); nC = 0; nA = 0; logItems = [];
       city.listener = onEvent;
       if (view) view.reset(city); else view = new GridView(svg, city, O);
-      S("text", { x: 30, y: 280, "font-size": 14, fill: "#5D6785" }, svg, L("Vehicles start at (0,0) and drive East; each waits at the West light (opposite its first move).", "تبدأ المركبات عند (0,0) وتتجه شرقاً؛ وتنتظر كلٌّ منها عند إشارة الغرب (المقابلة لحركتها الأولى)."));
+      S("text", { x: 30, y: 280, "font-size": 14, fill: "#6B7386" }, svg, L("Vehicles start at (0,0) and drive East; each waits at the West light (opposite its first move).", "تبدأ المركبات عند (0,0) وتتجه شرقاً؛ وتنتظر كلٌّ منها عند إشارة الغرب (المقابلة لحركتها الأولى)."));
       render(); codeHL("qcode", null);
     }
     function nm(v) { return v.name; }
@@ -644,7 +645,7 @@
       $("#q0").innerHTML = qhtml(city.getCrossroad([0, 0]).lights.W);
       $("#q1").innerHTML = qhtml(city.getCrossroad([1, 0]).lights.W);
       var l = city.getCrossroad([0, 0]).lights.W;
-      $("#qState").innerHTML = L("minute ", "الدقيقة ") + "<b>" + city.minute + "</b> · " + L("West lights: ", "إشارات الغرب: ") + "<b style='color:" + COL[l.state] + "'>" + stateName(l.state) + "</b> · release_limit() = <b>" + l.releaseLimit() + "</b>" +
+      $("#qState").innerHTML = L("minute ", "الدقيقة ") + "<b>" + city.minute + "</b> · " + L("West lights: ", "إشارات الغرب: ") + "<b style='color:" + COLT[l.state] + "'>" + stateName(l.state) + "</b> · release_limit() = <b>" + l.releaseLimit() + "</b>" +
         "<br>" + L("roadworks (1,0)–(2,0): ", "أعمال الطرق (1,0)–(2,0): ") + "<b>" + (city.getStreet([1, 0], [2, 0]).closed ? L("closed", "مغلق") : L("open", "مفتوح")) + "</b>";
       $("[data-q=works]", slide).classList.toggle("on", city.getStreet([1, 0], [2, 0]).closed);
       renderLog();
@@ -706,16 +707,16 @@
     var edgeEls = {}, nodeEls = {};
     var defs = S("defs", {}, svg);
     var gr = S("linearGradient", { id: "djGrad", x1: 0, x2: 1, y1: 0, y2: 0 }, defs);
-    S("stop", { offset: 0, "stop-color": "#2BD576" }, gr); S("stop", { offset: 1, "stop-color": "#3BD8EA" }, gr);
+    S("stop", { offset: 0, "stop-color": "#12A150" }, gr); S("stop", { offset: 1, "stop-color": "#7D8DFF" }, gr);
     for (var y = 0; y < GH; y++) for (var x = 0; x < GW; x++) {
       [[1, 0], [0, 1]].forEach(function (d) {
         var a = [x, y], b = [x + d[0], y + d[1]]; if (b[0] >= GW || b[1] >= GH) return;
         var pa = P(a), pb = P(b), g = S("g", { "class": "edge" }, lEdges), id = ek(a, b);
-        var vis = S("line", { x1: pa[0], y1: pa[1], x2: pb[0], y2: pb[1], stroke: "#33416B", "stroke-width": 5, "stroke-linecap": "round", "class": "vis" }, g);
+        var vis = S("line", { x1: pa[0], y1: pa[1], x2: pb[0], y2: pb[1], stroke: "#C9CFDB", "stroke-width": 5, "stroke-linecap": "round", "class": "vis" }, g);
         S("line", { x1: pa[0], y1: pa[1], x2: pb[0], y2: pb[1], "class": "hit" }, g);
         var mx = (pa[0] + pb[0]) / 2, my = (pa[1] + pb[1]) / 2;
-        var badge = S("rect", { x: mx - 14, y: my - 12, width: 28, height: 24, rx: 8, fill: "#0D1326", stroke: "#46527A" }, g);
-        var txt = S("text", { x: mx, y: my + 5, "text-anchor": "middle", "font-size": 14, "font-weight": 800, fill: "#C2CBE0", "font-family": "Consolas, monospace" }, g, "1");
+        var badge = S("rect", { x: mx - 14, y: my - 12, width: 28, height: 24, rx: 8, fill: "#FFFFFF", stroke: "#9AA2B5" }, g);
+        var txt = S("text", { x: mx, y: my + 5, "text-anchor": "middle", "font-size": 14, "font-weight": 800, fill: "#3B4357", "font-family": "'IBM Plex Mono', Consolas, monospace" }, g, "1");
         g.addEventListener("click", function () { cycle(a, b); });
         edgeEls[id] = { a: a, b: b, vis: vis, badge: badge, txt: txt };
       });
@@ -723,15 +724,15 @@
     for (var j = 0; j < GH; j++) for (var i = 0; i < GW; i++) (function (p) {
       var c = P(p), g = S("g", { "class": "node" }, lNodes);
       var ring = S("circle", { cx: c[0], cy: c[1], r: 27, fill: "none", stroke: "transparent", "stroke-width": 4 }, g);
-      var circ = S("circle", { cx: c[0], cy: c[1], r: 21, fill: "#16203D", stroke: "#46527A", "stroke-width": 2 }, g);
-      var dist = S("text", { x: c[0], y: c[1] + 6, "text-anchor": "middle", "font-size": 16, "font-weight": 800, fill: "#EAF0FB", "font-family": "Consolas, monospace" }, g, "∞");
-      S("text", { x: c[0] + 26, y: c[1] - 22, "font-size": 11.5, fill: "#5D6785", "font-family": "Consolas, monospace" }, g, "(" + p[0] + "," + p[1] + ")");
-      var tag = S("text", { x: c[0], y: c[1] + 44, "text-anchor": "middle", "font-size": 12, "font-weight": 800, fill: "#7BEAAA", "letter-spacing": "1" }, g, "");
+      var circ = S("circle", { cx: c[0], cy: c[1], r: 21, fill: "#FFFFFF", stroke: "#9AA2B5", "stroke-width": 2 }, g);
+      var dist = S("text", { x: c[0], y: c[1] + 6, "text-anchor": "middle", "font-size": 16, "font-weight": 800, fill: "#0B1020", "font-family": "'IBM Plex Mono', Consolas, monospace" }, g, "∞");
+      S("text", { x: c[0] + 26, y: c[1] - 22, "font-size": 11.5, fill: "#6B7386", "font-family": "'IBM Plex Mono', Consolas, monospace" }, g, "(" + p[0] + "," + p[1] + ")");
+      var tag = S("text", { x: c[0], y: c[1] + 44, "text-anchor": "middle", "font-size": 12, "font-weight": 800, fill: "#0E7F3F", "letter-spacing": "1" }, g, "");
       g.addEventListener("click", function () { setNode(p); });
       nodeEls[TS.key(p)] = { p: p, ring: ring, circ: circ, dist: dist, tag: tag };
     })([i, j]);
     var car = S("g", { opacity: 0 }, lTop);
-    S("circle", { r: 12, fill: "rgba(43,213,118,.25)" }, car); S("circle", { r: 6, fill: "#2BD576" }, car);
+    S("circle", { r: 12, fill: "rgba(18,161,80,.25)" }, car); S("circle", { r: 6, fill: "#12A150" }, car);
     function cityModel() {
       var c = new TS.City(GW, GH);
       for (var id in edgeEls) { var e = edgeEls[id], w = WEIGHTS[id] === undefined ? 1 : WEIGHTS[id]; if (w === 0) c.setRoadworks(e.a, e.b, true); else c.setStreet(e.a, e.b, w); }
@@ -753,6 +754,8 @@
     }
     function setMode(m) { mode = m; $$("[data-dj^=m]", slide).forEach(function (b) { b.classList.toggle("on", b.getAttribute("data-dj") === "m" + m); }); }
     var LINES = { init: [26], pop: [28, 29], skip: [30, 31], visit: [32, 37], goal: [34, 35], closed: [38, 39, 40], relax: [42, 43, 44, 45, 46], nobetter: [42, 43], noroute: [48, 49], done: [48] };
+    // In Arabic, keep code fragments such as (0,0) or distances = {...} left-to-right.
+    function isoLtr(h) { return Deck.lang === "ar" ? h.replace(/[ -~→≥]*[A-Za-z0-9][ -~→≥]*/g, function (m) { var t = m.trim(); return t ? m.replace(t, "<bdi dir='ltr'>" + t + "</bdi>") : m; }) : h; }
     function msgFor(ev) {
       var p = ev.p ? fmt(ev.p) : "", n = ev.n ? fmt(ev.n) : "";
       switch (ev.t) {
@@ -774,9 +777,9 @@
       for (var id in edgeEls) {
         var e = edgeEls[id], w = WEIGHTS[id] === undefined ? 1 : WEIGHTS[id];
         e.txt.textContent = w === 0 ? "✕" : String(w);
-        e.txt.setAttribute("fill", w === 0 ? "#FF4D5E" : w > 1 ? "#FFD07A" : "#C2CBE0");
-        e.badge.setAttribute("stroke", w === 0 ? "#FF4D5E" : w > 1 ? "#FFB21E" : "#46527A");
-        e.vis.setAttribute("stroke", w === 0 ? "rgba(255,77,94,.45)" : "#33416B");
+        e.txt.setAttribute("fill", w === 0 ? "#E5484D" : w > 1 ? "#A06D00" : "#3B4357");
+        e.badge.setAttribute("stroke", w === 0 ? "#E5484D" : w > 1 ? "#F0A500" : "#9AA2B5");
+        e.vis.setAttribute("stroke", w === 0 ? "rgba(229,72,77,.45)" : "#C9CFDB");
         e.vis.setAttribute("stroke-dasharray", w === 0 ? "8 8" : "none");
         e.vis.setAttribute("stroke-width", 4 + (w > 0 ? w : 0));
       }
@@ -785,19 +788,19 @@
         var n = nodeEls[nk], vis = ev.visited && ev.visited[nk], d = ev.dist ? ev.dist[nk] : undefined;
         var curr = ev.p && TS.key(ev.p) === nk, nb = ev.n && TS.key(ev.n) === nk;
         n.dist.textContent = d === undefined ? "∞" : String(d);
-        n.circ.setAttribute("fill", vis ? "#2B4AA8" : "#16203D");
-        n.circ.setAttribute("stroke", curr ? "#3BD8EA" : nb ? (ev.t === "relax" ? "#2BD576" : ev.t === "closed" ? "#FF4D5E" : "#8B96B2") : inHeap[nk] ? "#FFB21E" : "#46527A");
+        n.circ.setAttribute("fill", vis ? "#DDE3FF" : "#FFFFFF");
+        n.circ.setAttribute("stroke", curr ? "#7D8DFF" : nb ? (ev.t === "relax" ? "#12A150" : ev.t === "closed" ? "#E5484D" : "#5A6275") : inHeap[nk] ? "#F0A500" : "#9AA2B5");
         n.circ.setAttribute("r", curr ? 24 : 21);
-        n.ring.setAttribute("stroke", TS.key(start) === nk ? "#2BD576" : TS.key(goal) === nk ? "#FF6BB0" : "transparent");
+        n.ring.setAttribute("stroke", TS.key(start) === nk ? "#12A150" : TS.key(goal) === nk ? "#FF6A1A" : "transparent");
         n.tag.textContent = TS.key(start) === nk ? L("START", "البداية") : TS.key(goal) === nk ? L("GOAL", "الهدف") : "";
-        n.tag.setAttribute("fill", TS.key(start) === nk ? "#7BEAAA" : "#FF9ACD");
-        n.circ.style.filter = curr ? "drop-shadow(0 0 10px #3BD8EA)" : "none";
+        n.tag.setAttribute("fill", TS.key(start) === nk ? "#0E7F3F" : "#D9540F");
+        n.circ.style.filter = curr ? "drop-shadow(0 0 10px #7D8DFF)" : "none";
       }
       // shortest-path tree (previous pointers)
       lTree.innerHTML = "";
       if (ev.prev) for (var pk in ev.prev) {
         var from = P(ev.prev[pk]), to = P(pk.split(",").map(Number));
-        S("line", { x1: from[0], y1: from[1], x2: to[0], y2: to[1], stroke: "rgba(59,216,234,.55)", "stroke-width": 2.5 }, lTree);
+        S("line", { x1: from[0], y1: from[1], x2: to[0], y2: to[1], stroke: "rgba(36,66,255,.5)", "stroke-width": 2.5 }, lTree);
       }
       lPath.innerHTML = ""; car.setAttribute("opacity", 0);
       if (ev.t === "done") drawPath(ev.path);
@@ -805,13 +808,13 @@
       var hb = $("#djHeap"); hb.innerHTML = "";
       (ev.heap || []).forEach(function (h, i) { var s = H("span", "hi" + (i === 0 ? " top" : ""), "(" + h[0] + ", (" + h[1] + "," + h[2] + "))"); if (i > 14) return; hb.appendChild(s); });
       if (!(ev.heap || []).length) hb.innerHTML = "<span class='mute'>[ ]</span>";
-      $("#djMsg").innerHTML = "<span class='mute' style='font-size:13px'>" + L("step ", "الخطوة ") + (k + 1) + " / " + trace.length + "</span><br>" + Deck.esc(msgFor(ev));
+      $("#djMsg").innerHTML = "<span class='mute' style='font-size:13px'>" + L("step ", "الخطوة ") + (k + 1) + " / " + trace.length + "</span><br>" + isoLtr(Deck.esc(msgFor(ev)));
       codeHL("djcode", lines(LINES[ev.t] || [], ev.t === "relax" || ev.t === "done" ? "hl2" : ev.t === "closed" || ev.t === "noroute" ? "hl3" : ev.t === "goal" ? "hl4" : "hl"));
     }
     var pathAnim = null;
     function drawPath(path) {
       var pts = path.map(P), d = "M" + pts.map(function (p) { return p[0] + " " + p[1]; }).join(" L");
-      S("path", { d: d, fill: "none", stroke: "rgba(43,213,118,.25)", "stroke-width": 18, "stroke-linecap": "round", "stroke-linejoin": "round" }, lPath);
+      S("path", { d: d, fill: "none", stroke: "rgba(18,161,80,.25)", "stroke-width": 18, "stroke-linecap": "round", "stroke-linejoin": "round" }, lPath);
       var pe = S("path", { d: d, fill: "none", stroke: "url(#djGrad)", "stroke-width": 7, "stroke-linecap": "round", "stroke-linejoin": "round" }, lPath);
       if (Deck.reduced || Deck.print) return;
       var len = pe.getTotalLength(); pe.style.strokeDasharray = len; pe.animate([{ strokeDashoffset: len }, { strokeDashoffset: 0 }], { duration: 900, easing: "cubic-bezier(.22,1,.36,1)" });
@@ -875,7 +878,7 @@
         f.classList.toggle("on", justRan !== undefined && p === justRan);
         f.classList.toggle("done", justRan !== undefined && p < justRan);
       });
-      $("#tkMin").innerHTML = L("minute ", "الدقيقة ") + "<b>" + city.minute + "</b> · N/S <b style='color:" + COL[city.crossList[0].lights.N.state] + "'>" + stateName(city.crossList[0].lights.N.state) + "</b> · E/W <b style='color:" + COL[city.crossList[0].lights.E.state] + "'>" + stateName(city.crossList[0].lights.E.state) + "</b>";
+      $("#tkMin").innerHTML = L("minute ", "الدقيقة ") + "<b>" + city.minute + "</b> · N/S <b style='color:" + COLT[city.crossList[0].lights.N.state] + "'>" + stateName(city.crossList[0].lights.N.state) + "</b> · E/W <b style='color:" + COLT[city.crossList[0].lights.E.state] + "'>" + stateName(city.crossList[0].lights.E.state) + "</b>";
       var caps = [L("Phase 0 done: minute " + city.minute + " counted for every vehicle", "انتهت المرحلة 0: احتُسبت الدقيقة " + city.minute + " لكل مركبة"),
                   L("Phase 1 done: lights moved on one minute", "انتهت المرحلة 1: تقدّمت الإشارات دقيقة"),
                   L("Phase 2 done: streets advanced", "انتهت المرحلة 2: تقدّمت الشوارع"),
@@ -885,7 +888,7 @@
       log.slice(0, 7).forEach(function (it, i) { var e = H("div", "e " + it.c); if (i > 2) e.style.animation = "none"; e.textContent = it.m; lb.appendChild(e); });
       var t = "<tr><th>" + L("vehicle", "المركبة") + "</th><th>" + L("where", "الموقع") + "</th><th class='n'>" + L("trip", "الرحلة") + "</th><th class='n'>" + L("drive", "قيادة") + "</th><th class='n'>" + L("wait", "انتظار") + "</th></tr>";
       city.vehicleList.forEach(function (v) {
-        t += "<tr><td class='ltr' style='font-family:var(--mono);color:" + (v.priority ? "#FF98A3" : "#CFDCFF") + "'>" + v.name + "</td><td>" + where(v) + "</td><td class='n'>" + v.travelTime + "</td><td class='n'>" + v.drivingTime + "</td><td class='n'>" + v.waitingTime + "</td></tr>";
+        t += "<tr><td class='ltr' style='font-family:var(--mono);color:" + (v.priority ? "#C8323A" : "#232A42") + "'>" + v.name + "</td><td>" + where(v) + "</td><td class='n'>" + v.travelTime + "</td><td class='n'>" + v.drivingTime + "</td><td class='n'>" + v.waitingTime + "</td></tr>";
       });
       $("#tkTable").innerHTML = t;
       codeHL("tickcode", justRan === undefined ? null : lines(CODE[justRan], COLS[justRan]));
@@ -933,12 +936,12 @@
         b.segs.forEach(function (s) {
           var r = S("rect", { x: x, y: Y(acc + s.v), width: bw, height: Math.max(1.5, Y(acc) - Y(acc + s.v)), rx: 5, fill: s.color, "class": "bar" }, grp);
           r.style.transitionDelay = (k * 0.09) + "s";
-          if (s.label) { var tl = S("text", { x: x + bw / 2, y: (Y(acc) + Y(acc + s.v)) / 2 + 5, "text-anchor": "middle", "class": "val vl", fill: "#04060D" }, grp, s.label); tl.style.fill = "rgba(4,6,13,.85)"; tl.style.fontSize = "13px"; }
+          if (s.label) { var tl = S("text", { x: x + bw / 2, y: (Y(acc) + Y(acc + s.v)) / 2 + 5, "text-anchor": "middle", "class": "val vl", fill: "#FFFFFF" }, grp, s.label); tl.style.fill = "#FFFFFF"; tl.style.fontSize = "13px"; }
           acc += s.v;
         });
         k++;
         if (b.top) S("text", { x: x + bw / 2, y: Y(acc) - 10, "text-anchor": "middle", "class": "val vl" }, grp, b.top);
-        if (b.top2) S("text", { x: x + bw / 2, y: Y(acc) - 32, "text-anchor": "middle", "class": "vl", "font-size": 13, "font-weight": 700, fill: "#FFB21E", "font-family": "Consolas, monospace" }, grp, b.top2);
+        if (b.top2) S("text", { x: x + bw / 2, y: Y(acc) - 32, "text-anchor": "middle", "class": "vl", "font-size": 13, "font-weight": 700, fill: "#F0A500", "font-family": "'IBM Plex Mono', Consolas, monospace" }, grp, b.top2);
         if (b.tip) { grp.style.cursor = "pointer"; grp.addEventListener("mousemove", function (e) { Deck.tip(b.tip(), e); }); grp.addEventListener("mouseleave", function () { Deck.tip(null); }); }
       });
       S("text", { x: ml + gi * gw + gw / 2, y: Hh - mb + 24, "text-anchor": "middle", "class": "lbl2", direction: Deck.lang === "ar" ? "rtl" : "ltr" }, svg, g.label);
@@ -971,15 +974,15 @@
       vchart(el, { max: 12, ticks: [0, 2, 4, 6, 8, 10, 12], unit: L("min", "د"), bw: 92, mb: 62,
         groups: RESULTS.E1_load_5x5.map(function (r) {
           return { label: r.vehicles + L(" vehicles", " مركبة"), sub: L("clear ", "إخلاء ") + r.minutes_to_clear + L(" min", " د"),
-            bars: [{ segs: [{ v: r.avg_driving, color: "#5B8CFF", label: f2(r.avg_driving) }, { v: r.avg_waiting, color: "#FF8A3D", label: f2(r.avg_waiting) }], top: f2(r.avg_trip), top2: r.waiting_share_pct.toFixed(1) + " %",
-              tip: function () { return "<b>" + r.vehicles + "</b> " + L("vehicles", "مركبة") + "<br>" + L("avg trip ", "متوسط الرحلة ") + "<b>" + f2(r.avg_trip) + "</b><br><span style='color:#8FB2FF'>" + L("driving ", "القيادة ") + "<b>" + f2(r.avg_driving) + "</b></span><br><span style='color:#FFB98A'>" + L("waiting ", "الانتظار ") + "<b>" + f2(r.avg_waiting) + "</b></span><br>" + L("waiting share ", "نسبة الانتظار ") + "<b>" + r.waiting_share_pct.toFixed(1) + " %</b><br>" + L("minutes to clear ", "دقائق الإخلاء ") + "<b>" + r.minutes_to_clear + "</b>"; } }] };
+            bars: [{ segs: [{ v: r.avg_driving, color: "#2442FF", label: f2(r.avg_driving) }, { v: r.avg_waiting, color: "#FF6A1A", label: f2(r.avg_waiting) }], top: f2(r.avg_trip), top2: r.waiting_share_pct.toFixed(1) + " %",
+              tip: function () { return "<b>" + r.vehicles + "</b> " + L("vehicles", "مركبة") + "<br>" + L("avg trip ", "متوسط الرحلة ") + "<b>" + f2(r.avg_trip) + "</b><br><span style='color:#AEBBFF'>" + L("driving ", "القيادة ") + "<b>" + f2(r.avg_driving) + "</b></span><br><span style='color:#FFB98A'>" + L("waiting ", "الانتظار ") + "<b>" + f2(r.avg_waiting) + "</b></span><br>" + L("waiting share ", "نسبة الانتظار ") + "<b>" + r.waiting_share_pct.toFixed(1) + " %</b><br>" + L("minutes to clear ", "دقائق الإخلاء ") + "<b>" + r.minutes_to_clear + "</b>"; } }] };
         }) });
     },
     chE2: function (el) {
       var e = RESULTS.E2_priority_5x5_80;
       hchart(el, [
-        { label: L("priority", "ذات أولوية"), v: e.priority_avg_wait, color: "#FF4D5E", text: f2(e.priority_avg_wait) + L(" min", " د"), tip: function () { return e.priority_vehicles + L(" priority vehicles", " مركبة ذات أولوية") + "<br>" + L("avg wait ", "متوسط الانتظار ") + "<b>" + f2(e.priority_avg_wait) + "</b> · " + L("median ", "الوسيط ") + "<b>" + e.priority_median_wait + "</b>"; } },
-        { label: L("regular", "عادية"), v: e.regular_avg_wait, color: "#5B8CFF", text: f2(e.regular_avg_wait) + L(" min", " د"), tip: function () { return e.regular_vehicles + L(" regular vehicles", " مركبة عادية") + "<br>" + L("avg wait ", "متوسط الانتظار ") + "<b>" + f2(e.regular_avg_wait) + "</b> · " + L("median ", "الوسيط ") + "<b>" + e.regular_median_wait + "</b>"; } }
+        { label: L("priority", "ذات أولوية"), v: e.priority_avg_wait, color: "#E5484D", text: f2(e.priority_avg_wait) + L(" min", " د"), tip: function () { return e.priority_vehicles + L(" priority vehicles", " مركبة ذات أولوية") + "<br>" + L("avg wait ", "متوسط الانتظار ") + "<b>" + f2(e.priority_avg_wait) + "</b> · " + L("median ", "الوسيط ") + "<b>" + e.priority_median_wait + "</b>"; } },
+        { label: L("regular", "عادية"), v: e.regular_avg_wait, color: "#2442FF", text: f2(e.regular_avg_wait) + L(" min", " د"), tip: function () { return e.regular_vehicles + L(" regular vehicles", " مركبة عادية") + "<br>" + L("avg wait ", "متوسط الانتظار ") + "<b>" + f2(e.regular_avg_wait) + "</b> · " + L("median ", "الوسيط ") + "<b>" + e.regular_median_wait + "</b>"; } }
       ], 6, [0, 1, 2, 3, 4, 5, 6], L("min", "د"));
     },
     chE3: function (el) {
@@ -988,23 +991,23 @@
       vchart(el, { max: 20, ticks: [0, 5, 10, 15, 20], unit: L("min", "د"), bw: 58,
         groups: M.map(function (m) {
           function tp() { return "<b>" + m[1] + "</b><br>" + L("open ", "مفتوحة ") + "<b>" + o[m[0]] + "</b> → " + L("closed ", "مغلق ") + "<b>" + c[m[0]] + "</b>"; }
-          return { label: m[1], bars: [{ segs: [{ v: o[m[0]], color: "#5B8CFF" }], top: String(o[m[0]]), tip: tp }, { segs: [{ v: c[m[0]], color: "#FFB21E" }], top: String(c[m[0]]), tip: tp }] };
+          return { label: m[1], bars: [{ segs: [{ v: o[m[0]], color: "#2442FF" }], top: String(o[m[0]]), tip: tp }, { segs: [{ v: c[m[0]], color: "#F0A500" }], top: String(c[m[0]]), tip: tp }] };
         }) });
     },
     chE4: function (el) {
       vchart(el, { max: 12, ticks: [0, 2, 4, 6, 8, 10, 12], unit: "ms", bw: 90,
         groups: RESULTS.E4_dijkstra.map(function (r) {
-          return { label: r.grid.replace("x", "×"), sub: r.crossroads + " / " + r.streets,
-            bars: [{ segs: [{ v: r.median_ms, color: "#3BD8EA" }], top: r.median_ms.toFixed(3),
+          return { label: r.grid.replace("x", "×"), sub: r.crossroads + "/" + r.streets,
+            bars: [{ segs: [{ v: r.median_ms, color: "#7D8DFF" }], top: r.median_ms.toFixed(3),
               tip: function () { return "<b>" + r.grid.replace("x", "×") + "</b>: " + r.crossroads + L(" crossroads, ", " تقاطعاً، ") + r.streets + L(" streets", " شارعاً") + "<br>" + L("path ", "المسار ") + r.path_length + L(" nodes, ", " عقدة، ") + r.minutes + L(" min", " د") + "<br>" + L("median ", "الوسيط ") + "<b>" + r.median_ms.toFixed(3) + " ms</b>"; } }] };
         }) });
     },
     chE5: function (el) {
       vchart(el, { max: 1.2, ticks: [0, 0.2, 0.4, 0.6, 0.8, 1.0, 1.2], unit: "ms", bw: 70, tfmt: function (t) { return t.toFixed(1); },
-        refs: [{ v: 0.60, label: L("live room median 0.60", "وسيط الغرفة الحية 0.60"), color: "#2BD576" }, { v: 1.06, label: L("live room p95 1.06", "p95 الغرفة الحية 1.06"), color: "#FFB21E" }],
+        refs: [{ v: 0.60, label: L("live room median 0.60", "وسيط الغرفة الحية 0.60"), color: "#12A150" }, { v: 1.06, label: L("live room p95 1.06", "p95 الغرفة الحية 1.06"), color: "#F0A500" }],
         groups: RESULTS.E5_tick_7x5.map(function (r) {
-          return { label: String(r.vehicles), sub: L("vehicles", "مركبة"),
-            bars: [{ segs: [{ v: r.median_tick_ms, color: "#A78BFA" }], top: r.median_tick_ms.toFixed(3),
+          return { label: String(r.vehicles),
+            bars: [{ segs: [{ v: r.median_tick_ms, color: "#232A42" }], top: r.median_tick_ms.toFixed(3),
               tip: function () { return "<b>" + r.vehicles + "</b> " + L("vehicles", "مركبة") + "<br>" + L("median tick ", "وسيط الخطوة ") + "<b>" + r.median_tick_ms.toFixed(3) + " ms</b>"; } }] };
         }) });
     }
@@ -1019,7 +1022,7 @@
       print: function () { build(); ids.forEach(function (c) { document.getElementById(c).classList.add("go"); }); }
     });
   }
-  chartSlide("s-e1", ["chE1"]); chartSlide("s-e2", ["chE2", "chE3"]); chartSlide("s-perf", ["chE4", "chE5"]);
+  chartSlide("s-e1", ["chE1", "chE2"]); chartSlide("s-perf", ["chE3", "chE4", "chE5"]);
 
   /* ================================================================
      Slide 13 — audit cards with deep links into the demos
@@ -1106,33 +1109,33 @@
       engine: { en: "<b>The original engine</b> — <code>TrafficSim/*.py</code>, 13 modules, imported by <code>engine.py</code> and never edited: 25 of 25 files identical by SHA-256 before and after; its 59 tests pass.", ar: "<b>المحرك الأصلي</b> — <code>TrafficSim/*.py</code>، 13 وحدة، يستوردها <code>engine.py</code> ولا تُعدَّل أبداً: 25 من 25 ملفاً متطابقة ببصمة SHA-256 قبل العمل وبعده؛ واختباراته الـ 59 ناجحة." }
     };
     function box(g, x, y, w, h, title, sub, color) {
-      S("rect", { x: x, y: y, width: w, height: h, rx: 16, fill: "rgba(18,26,51,.9)", stroke: "rgba(255,255,255,.16)", "stroke-width": 1.5, "class": "box" }, g);
+      S("rect", { x: x, y: y, width: w, height: h, rx: 16, fill: "#FFFFFF", stroke: "rgba(11,16,32,.16)", "stroke-width": 1.5, "class": "box" }, g);
       S("rect", { x: x, y: y, width: 5, height: h, rx: 2, fill: color }, g);
-      S("text", { x: x + 20, y: y + 30, "font-size": 18, "font-weight": 700, fill: "#EAF0FB" }, g, title);
-      if (sub) sub.split("\n").forEach(function (s, i) { S("text", { x: x + 20, y: y + 54 + i * 20, "font-size": 13.5, fill: "#8B96B2", "font-family": "Consolas, monospace" }, g, s); });
+      S("text", { x: x + 20, y: y + 30, "font-size": 18, "font-weight": 700, fill: "#0B1020" }, g, title);
+      if (sub) sub.split("\n").forEach(function (s, i) { S("text", { x: x + 20, y: y + 54 + i * 20, "font-size": 13.5, fill: "#5A6275", "font-family": "'IBM Plex Mono', Consolas, monospace" }, g, s); });
     }
     var layers = {};
     function lay(id) { var g = S("g", { "class": "lay" }, svg); g.addEventListener("click", function () { sel = id; render(); }); layers[id] = g; return g; }
-    var gB = lay("browser"); box(gB, 20, 40, 270, 140, "Phone (guest)", "React · three.js\nLiveClient (WS)", "#3BD8EA"); box(gB, 20, 230, 270, 140, "Laptop (host / sandbox)", "React · R3F · zustand\nREST client", "#3BD8EA");
-    var gE = lay("edge"); box(gE, 380, 130, 220, 160, "Railway edge", "HTTPS · WSS\nLet's Encrypt\n1 replica", "#A78BFA");
-    var gF = lay("fastapi"); S("rect", { x: 690, y: 20, width: 440, height: 380, rx: 20, fill: "rgba(91,140,255,.06)", stroke: "rgba(91,140,255,.45)", "stroke-dasharray": "6 6", "class": "box" }, gF);
-    S("text", { x: 710, y: 50, "font-size": 18, "font-weight": 700, fill: "#9DB8FF" }, gF, "FastAPI process");
-    box(gF, 710, 70, 195, 100, "main.py", "REST · 482", "#5B8CFF"); box(gF, 915, 70, 195, 100, "live.py", "LiveRoom · 607", "#2BD576");
-    box(gF, 710, 185, 195, 100, "simulation.py", "418", "#5B8CFF"); box(gF, 915, 185, 195, 100, "engine.py", "imports · 144", "#FFB21E");
-    S("text", { x: 710, y: 320, "font-size": 13.5, fill: "#8B96B2", "font-family": "Consolas, monospace" }, gF, "validation · presets · scenarios");
-    S("text", { x: 710, y: 345, "font-size": 13.5, fill: "#8B96B2", "font-family": "Consolas, monospace" }, gF, "ENGINE_LOCK · clock task");
-    var gO = lay("engine"); box(gO, 1210, 110, 210, 200, "TrafficSim/", "13 modules\nunchanged\n25/25 SHA-256\n59 tests OK", "#FF8A3D");
-    S("path", { d: "M1388 130 v-10 a12 12 0 0 1 24 0 v10", fill: "none", stroke: "#FF8A3D", "stroke-width": 3 }, gO); S("rect", { x: 1382, y: 130, width: 36, height: 26, rx: 5, fill: "#FF8A3D" }, gO);
+    var gB = lay("browser"); box(gB, 20, 40, 270, 140, "Phone (guest)", "React · three.js\nLiveClient (WS)", "#7D8DFF"); box(gB, 20, 230, 270, 140, "Laptop (host / sandbox)", "React · R3F · zustand\nREST client", "#7D8DFF");
+    var gE = lay("edge"); box(gE, 380, 130, 220, 160, "Railway edge", "HTTPS · WSS\nLet's Encrypt\n1 replica", "#232A42");
+    var gF = lay("fastapi"); S("rect", { x: 690, y: 20, width: 440, height: 380, rx: 20, fill: "rgba(36,66,255,.06)", stroke: "rgba(36,66,255,.45)", "stroke-dasharray": "6 6", "class": "box" }, gF);
+    S("text", { x: 710, y: 50, "font-size": 18, "font-weight": 700, fill: "#2442FF" }, gF, "FastAPI process");
+    box(gF, 710, 70, 195, 100, "main.py", "REST · 482", "#2442FF"); box(gF, 915, 70, 195, 100, "live.py", "LiveRoom · 607", "#12A150");
+    box(gF, 710, 185, 195, 100, "simulation.py", "418", "#2442FF"); box(gF, 915, 185, 195, 100, "engine.py", "imports · 144", "#F0A500");
+    S("text", { x: 710, y: 320, "font-size": 13.5, fill: "#5A6275", "font-family": "'IBM Plex Mono', Consolas, monospace" }, gF, "validation · presets · scenarios");
+    S("text", { x: 710, y: 345, "font-size": 13.5, fill: "#5A6275", "font-family": "'IBM Plex Mono', Consolas, monospace" }, gF, "ENGINE_LOCK · clock task");
+    var gO = lay("engine"); box(gO, 1210, 110, 210, 200, "TrafficSim/", "13 modules\nunchanged\n25/25 SHA-256\n59 tests OK", "#FF6A1A");
+    S("path", { d: "M1388 130 v-10 a12 12 0 0 1 24 0 v10", fill: "none", stroke: "#FF6A1A", "stroke-width": 3 }, gO); S("rect", { x: 1382, y: 130, width: 36, height: 26, rx: 5, fill: "#FF6A1A" }, gO);
     var paths = {
       p1: "M290 110 C340 110 340 180 380 190", p2: "M290 300 C340 300 340 240 380 240",
       p3: "M600 190 C650 190 650 120 915 120", p4: "M600 240 C650 240 650 120 710 120",
       p5: "M1012 170 L1012 185", p6: "M1110 235 C1160 235 1160 210 1210 210", p7: "M807 170 L807 185", p8: "M905 235 L915 235"
     };
     var pe = {};
-    for (var k in paths) pe[k] = S("path", { d: paths[k], fill: "none", stroke: "rgba(255,255,255,.16)", "stroke-width": 2, "stroke-dasharray": "4 6" }, svg);
+    for (var k in paths) pe[k] = S("path", { d: paths[k], fill: "none", stroke: "rgba(11,16,32,.16)", "stroke-width": 2, "stroke-dasharray": "4 6" }, svg);
     var ROUTES = [
-      { seq: ["p1", "p3", "p5", "p6"], color: "#5B8CFF" }, { seq: ["p2", "p4", "p7", "p8", "p6"], color: "#5B8CFF" },
-      { seq: ["p6", "p5", "p3", "p1"], color: "#2BD576", rev: true }, { seq: ["p3", "p2"], color: "#2BD576", rev: true }
+      { seq: ["p1", "p3", "p5", "p6"], color: "#2442FF" }, { seq: ["p2", "p4", "p7", "p8", "p6"], color: "#2442FF" },
+      { seq: ["p6", "p5", "p3", "p1"], color: "#12A150", rev: true }, { seq: ["p3", "p2"], color: "#12A150", rev: true }
     ];
     function spawn() {
       var r = ROUTES[Math.floor(Math.random() * ROUTES.length)];
@@ -1172,13 +1175,13 @@
     var slide = $("#s-live"), k = 0, timer = null;
     var X = { phone: 110, live: 390, engine: 650, others: 890 };
     var defs = S("defs", {}, svg);
-    ["#5B8CFF", "#A78BFA", "#3BD8EA", "#2BD576", "#FFB21E"].forEach(function (c, i) {
+    ["#2442FF", "#232A42", "#7D8DFF", "#12A150", "#F0A500"].forEach(function (c, i) {
       var m = S("marker", { id: "sqA" + i, viewBox: "0 0 10 10", refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: "auto" }, defs); S("path", { d: "M0 0 L10 5 L0 10 z", fill: c }, m);
     });
-    [["phone", "Guest phone", "#3BD8EA"], ["live", "LiveRoom (live.py)", "#2BD576"], ["engine", "Original engine", "#FF8A3D"], ["others", "7 other browsers", "#A78BFA"]].forEach(function (h) {
-      S("rect", { x: X[h[0]] - 95, y: 12, width: 190, height: 42, rx: 12, fill: "#121A33", stroke: h[2] }, svg);
-      S("text", { x: X[h[0]], y: 39, "text-anchor": "middle", "font-size": 15, "font-weight": 700, fill: "#EAF0FB" }, svg, h[1]);
-      S("line", { x1: X[h[0]], x2: X[h[0]], y1: 54, y2: 548, stroke: "rgba(255,255,255,.14)", "stroke-dasharray": "5 7", "stroke-width": 1.5 }, svg);
+    [["phone", "Guest phone", "#7D8DFF"], ["live", "LiveRoom (live.py)", "#12A150"], ["engine", "Original engine", "#FF6A1A"], ["others", "7 other browsers", "#232A42"]].forEach(function (h) {
+      S("rect", { x: X[h[0]] - 95, y: 12, width: 190, height: 42, rx: 12, fill: "#FFFFFF", stroke: h[2] }, svg);
+      S("text", { x: X[h[0]], y: 39, "text-anchor": "middle", "font-size": 15, "font-weight": 700, fill: "#0B1020" }, svg, h[1]);
+      S("line", { x1: X[h[0]], x2: X[h[0]], y1: 54, y2: 548, stroke: "rgba(11,16,32,.16)", "stroke-dasharray": "5 7", "stroke-width": 1.5 }, svg);
     });
     var MSG = [
       { a: "phone", b: "live", y: 100, c: 0, t: "action add_vehicle {id}", en: "A guest taps “send a car”: the phone sends an intent with a unique action id over the WebSocket.", ar: "يضغط ضيف «أرسل سيارة»: يرسل الهاتف نيةً بمعرّف إجراء فريد عبر WebSocket." },
@@ -1190,22 +1193,22 @@
       { a: "live", b: "engine", y: 438, c: 4, t: "clock task: City.tick() every 1/speed s", en: "Independently, the server clock ticks the city — at 1× that is one tick per second.", ar: "وبشكل مستقل، تُقدّم ساعة الخادم المدينة — بسرعة 1× خطوة كل ثانية." },
       { a: "live", b: "both", y: 500, c: 3, t: "state (version n+1) → everyone", en: "Each new state carries a version and goes to everyone — 5 broadcasts in 5 s at 1×, about 53 KB each. Browsers drop older versions.", ar: "تحمل كل حالة جديدة رقم إصدار وتُرسل إلى الجميع — 5 بثّات في 5 ثوانٍ بسرعة 1×، نحو 53 KB لكل منها. وتتجاهل المتصفحات الإصدارات الأقدم." }
     ];
-    var COLS = ["#5B8CFF", "#A78BFA", "#3BD8EA", "#2BD576", "#FFB21E"];
+    var COLS = ["#2442FF", "#232A42", "#7D8DFF", "#12A150", "#F0A500"];
     var els = MSG.map(function (m, i) {
       var g = S("g", { "class": "msg" }, svg), col = COLS[m.c], line;
       if (m.a === m.b) {
         line = S("path", { d: "M" + X.live + " " + (m.y - 14) + " h70 v28 h-66", fill: "none", stroke: col, "stroke-width": 2.2, "marker-end": "url(#sqA" + m.c + ")" }, g);
-        S("text", { x: X.live + 82, y: m.y + 5, "font-size": 14, fill: col, "font-family": "Consolas, monospace" }, g, m.t);
+        S("text", { x: X.live + 82, y: m.y + 5, "font-size": 14, fill: col, "font-family": "'IBM Plex Mono', Consolas, monospace" }, g, m.t);
       } else if (m.b === "both") {
         line = S("line", { x1: X.live, y1: m.y, x2: X.others - 6, y2: m.y, stroke: col, "stroke-width": 2.2, "marker-end": "url(#sqA" + m.c + ")" }, g);
         S("line", { x1: X.live, y1: m.y, x2: X.phone + 6, y2: m.y, stroke: col, "stroke-width": 2.2, "marker-end": "url(#sqA" + m.c + ")" }, g);
-        S("text", { x: (X.live + X.others) / 2, y: m.y - 10, "text-anchor": "middle", "font-size": 14, fill: col, "font-family": "Consolas, monospace" }, g, m.t);
+        S("text", { x: (X.live + X.others) / 2, y: m.y - 10, "text-anchor": "middle", "font-size": 14, fill: col, "font-family": "'IBM Plex Mono', Consolas, monospace" }, g, m.t);
       } else {
         var dir = X[m.b] > X[m.a] ? 1 : -1;
         line = S("line", { x1: X[m.a], y1: m.y, x2: X[m.b] - dir * 6, y2: m.y, stroke: col, "stroke-width": 2.2, "marker-end": "url(#sqA" + m.c + ")", "stroke-dasharray": m.dash ? "7 6" : "none" }, g);
-        S("text", { x: (X[m.a] + X[m.b]) / 2, y: m.y - 10, "text-anchor": "middle", "font-size": 14, fill: col, "font-family": "Consolas, monospace" }, g, m.t);
+        S("text", { x: (X[m.a] + X[m.b]) / 2, y: m.y - 10, "text-anchor": "middle", "font-size": 14, fill: col, "font-family": "'IBM Plex Mono', Consolas, monospace" }, g, m.t);
       }
-      S("circle", { cx: 24, cy: m.y, r: 13, fill: "rgba(255,255,255,.06)", stroke: col }, g);
+      S("circle", { cx: 24, cy: m.y, r: 13, fill: "#FFFFFF", stroke: col }, g);
       S("text", { x: 24, y: m.y + 5, "text-anchor": "middle", "font-size": 13, "font-weight": 800, fill: col }, g, String(i + 1));
       return { g: g, m: m, col: col };
     });

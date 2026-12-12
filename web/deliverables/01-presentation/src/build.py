@@ -5,6 +5,8 @@ Placeholders in template.html:
   {{IMG:key}}                   image embedded as a data: URI (see IMG below)
   {{JSON:repo/relative/path}}   a JSON file embedded verbatim (results.json)
   {{CODE:path:ranges|classes}}  verbatim source lines with their real line numbers, syntax-highlighted
+  {{FONTS:site}}                @font-face rules with the website's own fonts embedded (woff2, from
+                                web/frontend/node_modules/@fontsource — the same packages the site imports)
 """
 import base64, html, io, json, re, sys
 from pathlib import Path
@@ -43,6 +45,28 @@ IMG = {
     "v2_ar": jpg(S2 / "11-arabic-rtl.jpg"),
     "v2_heat": jpg(S2 / "03-heat-layer.jpg"),
 }
+
+# ---------------------------------------------------------------- the website's fonts, embedded
+FS = ROOT / "web/frontend/node_modules/@fontsource"
+FONTS = [  # (family, style, weight, file) — subsets the deck needs
+    ("Instrument Sans", "normal", w, f"instrument-sans/files/instrument-sans-latin-{w}-normal.woff2") for w in (400, 500, 600, 700)
+] + [
+    ("Instrument Serif", "italic", 400, "instrument-serif/files/instrument-serif-latin-400-italic.woff2"),
+] + [
+    ("IBM Plex Mono", "normal", w, f"ibm-plex-mono/files/ibm-plex-mono-latin-{w}-normal.woff2") for w in (400, 500)
+] + [
+    ("IBM Plex Sans Arabic", "normal", w, f"ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-{w}-normal.woff2") for w in (400, 500, 600, 700)
+]
+
+
+def fonts():
+    out = []
+    for fam, style, w, f in FONTS:
+        b64 = base64.b64encode((FS / f).read_bytes()).decode()
+        out.append(f'@font-face{{font-family:"{fam}";font-style:{style};font-weight:{w};font-display:block;'
+                   f'src:url(data:font/woff2;base64,{b64}) format("woff2")}}')
+    return "\n".join(out)
+
 
 # ---------------------------------------------------------------- Python syntax highlighting
 KW = set("""False None True and as assert async await break class continue def del elif else except finally
@@ -142,6 +166,7 @@ def code(rel, ranges, classes=""):
 
 t = TPL.read_text(encoding="utf-8")
 t = re.sub(r"\{\{FILE:([\w.\-]+)\}\}", lambda m: (HERE / m.group(1)).read_text(encoding="utf-8"), t)
+t = t.replace("{{FONTS:site}}", fonts())
 t = re.sub(r"\{\{JSON:([^}]+)\}\}", lambda m: json.dumps(json.loads((ROOT / m.group(1)).read_text(encoding="utf-8")), ensure_ascii=False), t)
 t = re.sub(r"\{\{IMG:(\w+)\}\}", lambda m: IMG[m.group(1)], t)
 t = re.sub(r"\{\{CODE:([^:}]+):([\d,\-]+)(?:\|([\w |]+))?\}\}", lambda m: code(m.group(1), m.group(2), m.group(3) or ""), t)

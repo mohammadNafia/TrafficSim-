@@ -1,5 +1,7 @@
-/* Deck runtime: navigation, fragments, transitions, language, notes, presenter view, overview,
-   live counter, print mode. Demos register hooks with Deck.on(slideId, {enter, leave, lang, print}). */
+/* Deck runtime: navigation, fragments, tabs, transitions, language, notes, presenter view, overview,
+   live counter, print mode. Demos register hooks with Deck.on(id, {enter, leave, lang, print, motion, escape});
+   id is a slide id or the id of an element inside a slide (e.g. a tab pane). Hooks inside a tab pane only
+   receive enter/leave while their pane is shown. */
 var Deck = (function () {
   "use strict";
   var STUDENTS = {
@@ -40,15 +42,49 @@ var Deck = (function () {
   document.querySelectorAll("[data-split]").forEach(function (h) {
     var i = 0;
     h.querySelectorAll(".w").forEach(function (w) {
-      var t = w.textContent, g = w.classList.contains("grad"); w.textContent = ""; w.classList.remove("grad");
-      t.split("").forEach(function (c) { var s = document.createElement("span"); s.className = g ? "ch grad" : "ch"; s.style.setProperty("--i", i++); s.textContent = c; w.appendChild(s); });
+      var t = w.textContent, g = w.classList.contains("accent"); w.textContent = "";
+      t.split("").forEach(function (c) { var s = document.createElement("span"); s.className = "ch"; s.style.setProperty("--i", i++); s.textContent = c; w.appendChild(s); });
+      if (g) w.classList.add("accent");
     });
   });
 
-  function on(id, h) { hooks[id] = h; }
-  function call(i, name, arg) {
-    var h = hooks[slides[i].id]; if (h && typeof h[name] === "function") { try { h[name](arg); } catch (e) { console.error(e); } }
+  function slideOf(id) { var e = document.getElementById(id); return e ? (e.classList.contains("slide") ? e : e.closest(".slide")) : null; }
+  function on(id, h) {
+    var s = slideOf(id); if (!s) return;
+    var el = document.getElementById(id);
+    (hooks[s.id] = hooks[s.id] || []).push({ h: h, pane: el.classList.contains("pane") ? el : el.closest(".pane") });
   }
+  function run(r, name, arg) { if (typeof r.h[name] === "function") { try { r.h[name](arg); } catch (e) { console.error(e); } } }
+  function call(i, name, arg, pane) {
+    (hooks[slides[i].id] || []).forEach(function (r) {
+      if (pane !== undefined) { if (r.pane === pane) run(r, name, arg); return; }
+      if (name === "enter" && r.pane && !r.pane.classList.contains("on")) return;
+      run(r, name, arg);
+    });
+  }
+
+  /* ---------- tabs inside a slide (each tab is also a step for → / ←) ---------- */
+  function tabsOf(i) {
+    var s = slides[i]; return { btns: Array.prototype.slice.call(s.querySelectorAll(".tabs [data-tab]")), panes: Array.prototype.slice.call(s.querySelectorAll(".pane")) };
+  }
+  function curTab(i) { var t = tabsOf(i); for (var k = 0; k < t.panes.length; k++) if (t.panes[k].classList.contains("on")) return k; return 0; }
+  function setTab(i, k, fromRemote) {
+    var t = tabsOf(i); if (!t.panes.length) return;
+    k = Math.max(0, Math.min(t.panes.length - 1, k));
+    var old = curTab(i), active = slides[i].classList.contains("active");
+    t.panes.forEach(function (p, j) { p.classList.toggle("on", j === k); p.setAttribute("aria-hidden", j === k ? "false" : "true"); });
+    t.btns.forEach(function (b, j) { b.classList.toggle("on", j === k); b.setAttribute("aria-selected", j === k ? "true" : "false"); });
+    var bar = slides[i].querySelector(".tabs .ind"), on = t.btns[k];
+    if (bar && on) { bar.style.width = on.offsetWidth + "px"; bar.style.transform = "translateX(" + on.offsetLeft + "px)"; }
+    if (active && old !== k) { call(i, "leave", undefined, t.panes[old]); call(i, "enter", true, t.panes[k]); countUps(t.panes[k]); }
+    if (active && i === cur && !fromRemote) send({ type: "go", n: cur, f: fragState(cur).shown, t: k });
+  }
+  slides.forEach(function (s, i) {
+    s.addEventListener("click", function (e) {
+      var b = e.target.closest(".tabs [data-tab]"); if (!b) return;
+      setTab(i, parseInt(b.getAttribute("data-tab"), 10)); setFrags(i, 0); e.stopPropagation();
+    });
+  });
 
   /* ---------- language ---------- */
   function setLang(l, fromRemote) {
@@ -71,7 +107,7 @@ var Deck = (function () {
   }
 
   /* ---------- fragments ---------- */
-  function frags(i) { return Array.prototype.slice.call(slides[i].querySelectorAll(".frag")).filter(visibleInLang); }
+  function frags(i) { return Array.prototype.slice.call(slides[i].querySelectorAll(".frag")).filter(function (f) { var p = f.closest(".pane"); return visibleInLang(f) && (!p || p.classList.contains("on")); }); }
   function visibleInLang(f) { var a = f.closest(".en, .ar"); if (!a) return true; return a.classList.contains(lang); }
   function fragState(i) { var fs = frags(i), n = 0; fs.forEach(function (f) { if (f.classList.contains("vis")) n++; }); return { list: fs, shown: n }; }
   function setFrags(i, n) {
@@ -88,20 +124,25 @@ var Deck = (function () {
   }
   function next() {
     var st = fragState(cur);
-    if (st.shown < st.list.length) { setFrags(cur, st.shown + 1); send({ type: "go", n: cur, f: st.shown + 1 }); return; }
+    if (st.shown < st.list.length) { setFrags(cur, st.shown + 1); send({ type: "go", n: cur, f: st.shown + 1, t: curTab(cur) }); return; }
+    var tb = tabsOf(cur), k = curTab(cur);
+    if (tb.panes.length && k < tb.panes.length - 1) { setTab(cur, k + 1, true); setFrags(cur, 0); send({ type: "go", n: cur, f: 0, t: k + 1 }); return; }
     go(cur + 1);
   }
   function prev() {
     var st = fragState(cur);
-    if (st.shown > 0) { setFrags(cur, st.shown - 1); send({ type: "go", n: cur, f: st.shown - 1 }); return; }
+    if (st.shown > 0) { setFrags(cur, st.shown - 1); send({ type: "go", n: cur, f: st.shown - 1, t: curTab(cur) }); return; }
+    var k = curTab(cur);
+    if (k > 0) { setTab(cur, k - 1, true); setFrags(cur, frags(cur).length); send({ type: "go", n: cur, f: fragState(cur).shown, t: k - 1 }); return; }
     go(cur - 1, false, true);
   }
 
   /* ---------- navigation ---------- */
   var leaveTimer = {};
-  function go(n, fromRemote, fromBack, fragN) {
+  function go(n, fromRemote, fromBack, fragN, tabN) {
     n = Math.max(0, Math.min(N - 1, n));
     if (n === cur && slides[cur].classList.contains("active")) {
+      if (typeof tabN === "number" && tabN !== curTab(cur)) setTab(cur, tabN, true);
       if (typeof fragN === "number") setFrags(cur, fragN);
       return;
     }
@@ -117,6 +158,8 @@ var Deck = (function () {
     cur = n;
     clearTimeout(leaveTimer[n]); b.classList.remove("leaving", "t-out");
     b.style.setProperty("--dir", dir);
+    // going back opens the last tab; going forward the first
+    if (tabsOf(n).panes.length) setTab(n, typeof tabN === "number" ? tabN : (fromBack ? tabsOf(n).panes.length - 1 : 0), true);
     b.classList.add("active"); b.classList.remove("t-in"); void b.offsetWidth; b.classList.add("t-in");
     b.removeAttribute("aria-hidden");
     // going back shows the previous slide complete; going forward starts it with no fragment shown
@@ -126,7 +169,8 @@ var Deck = (function () {
     try { history.replaceState(null, "", location.pathname + location.search + "#" + (cur + 1)); } catch (e) {}
     parallax(); countUps(b); renderNotes(); renderNext(); livePolling();
     call(n, "enter", !entered[n]); entered[n] = true;
-    if (!fromRemote) send({ type: "go", n: cur, f: fragState(cur).shown });
+    if (tabsOf(n).panes.length) requestAnimationFrame(function () { setTab(n, curTab(n), true); });   // place the tab indicator
+    if (!fromRemote) send({ type: "go", n: cur, f: fragState(cur).shown, t: curTab(cur) });
   }
   function parallax() {
     var au = document.getElementById("aurora"); if (!au) return;
@@ -149,7 +193,7 @@ var Deck = (function () {
       var t0 = performance.now(), dur = 1400;
       (function f(t) {
         var k = Math.min(1, (t - t0) / dur); k = 1 - Math.pow(1 - k, 3);
-        put(target * k); if (k < 1 && slide.classList.contains("active")) requestAnimationFrame(f); else put(target);
+        put(target * k); if (k < 1 && el.closest(".slide.active")) requestAnimationFrame(f); else put(target);
       })(t0);
     });
   }
@@ -228,9 +272,9 @@ var Deck = (function () {
     if (!msg || typeof msg !== "object" || msg.src === (isPresenter ? "presenter" : "deck")) return;
     applyingRemote = true;
     try {
-      if (msg.type === "go" && typeof msg.n === "number") go(msg.n, true, false, typeof msg.f === "number" ? msg.f : undefined);
+      if (msg.type === "go" && typeof msg.n === "number") go(msg.n, true, false, typeof msg.f === "number" ? msg.f : undefined, typeof msg.t === "number" ? msg.t : undefined);
       if (msg.type === "lang" && (msg.lang === "en" || msg.lang === "ar") && msg.lang !== lang) setLang(msg.lang, true);
-      if (msg.type === "hello" && !isPresenter) { applyingRemote = false; send({ type: "go", n: cur, f: fragState(cur).shown }); send({ type: "lang", lang: lang }); }
+      if (msg.type === "hello" && !isPresenter) { applyingRemote = false; send({ type: "go", n: cur, f: fragState(cur).shown, t: curTab(cur) }); send({ type: "lang", lang: lang }); }
     } finally { applyingRemote = false; }
   }
   if (channel) channel.onmessage = function (e) { receive(e.data); };
@@ -244,7 +288,7 @@ var Deck = (function () {
 
   /* ---------- live counter (join slide) ---------- */
   var liveTimer = null, liveData = null, liveFailed = false, liveTime = null;
-  var demoIndex = slides.indexOf(document.getElementById("demo"));
+  var demoIndex = slides.indexOf(slideOf("demo"));
   function livePolling() {
     var want = cur === demoIndex && !isPrint;
     if (want && !liveTimer) { fetchLive(); liveTimer = setInterval(fetchLive, 5000); }
@@ -396,11 +440,29 @@ var Deck = (function () {
   /* ---------- print / PDF: every slide, final state ---------- */
   function enterPrint() {
     root.classList.add("print");
+    // a slide with tabs prints one page per tab: later panes move (with their ids) into copies of the slide
+    slides.forEach(function (s, i) {
+      var t = tabsOf(i); if (!t.panes.length) return;
+      var after = s;
+      t.panes.forEach(function (p, k) {
+        p.classList.toggle("on", k === 0);
+        if (k === 0) return;
+        var page = s.cloneNode(false); page.removeAttribute("id"); page.classList.add("print-tab");
+        var hd = s.querySelector(".sh"), body = s.querySelector(".panes"), ft = s.querySelector(".sf");
+        if (hd) { var h2 = hd.cloneNode(true); h2.querySelectorAll("[id]").forEach(function (e) { e.removeAttribute("id"); }); page.appendChild(h2); }
+        var nb = body.cloneNode(false); nb.removeAttribute("id"); page.appendChild(nb); p.classList.add("on"); nb.appendChild(p);
+        if (ft) page.appendChild(ft.cloneNode(true));
+        page.querySelectorAll(".tabs [data-tab]").forEach(function (b, j) { b.classList.toggle("on", j === k); });
+        after.parentNode.insertBefore(page, after.nextSibling); after = page;
+      });
+      s.querySelectorAll(".tabs [data-tab]").forEach(function (b, j) { b.classList.toggle("on", j === 0); });
+    });
     slides.forEach(function (s, i) {
       s.classList.add("active"); s.removeAttribute("aria-hidden");
       s.querySelectorAll(".frag").forEach(function (f) { f.classList.add("vis"); });
       countUps(s); call(i, "print");
     });
+    document.querySelectorAll(".print-tab").forEach(function (pg) { pg.classList.add("active"); pg.querySelectorAll(".frag").forEach(function (f) { f.classList.add("vis"); }); countUps(pg); });
   }
   window.addEventListener("beforeprint", function () { if (!isPrint) { isPrint = true; enterPrint(); renderLive(); } });
   window.addEventListener("afterprint", function () { if (!params.has("print")) location.reload(); });
@@ -431,7 +493,8 @@ var Deck = (function () {
   return {
     on: on, L: L, esc: esc, tip: tip, start: start, go: go, next: next,
     get lang() { return lang; }, get cur() { return cur; }, get reduced() { return reduced; }, get print() { return isPrint; },
-    slides: slides, indexOf: function (id) { return slides.indexOf(document.getElementById(id)); },
-    isActive: function (id) { return slides[cur] && slides[cur].id === id; }
+    slides: slides, indexOf: function (id) { return slides.indexOf(slideOf(id)); },
+    isActive: function (id) { var s = slideOf(id), e = document.getElementById(id), p = e && (e.classList.contains("pane") ? e : e.closest(".pane")); return !!s && slides[cur] === s && (!p || p.classList.contains("on")); },
+    showTab: function (id) { var e = document.getElementById(id), p = e && (e.classList.contains("pane") ? e : e.closest(".pane")); if (!p) return; var i = slides.indexOf(slideOf(id)), k = tabsOf(i).panes.indexOf(p); if (k >= 0) setTab(i, k); }
   };
 })();
